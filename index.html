@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Eventi e traffico a Palermo — prototipo</title>
+  <meta name="description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
+  <meta name="keywords" content="Palermo, traffico Palermo, eventi e traffico, simulatore del traffico, deviazioni del traffico, strade chiuse Palermo, chiusure stradali, divieto di sosta, rimozione coatta, ordinanze traffico Palermo, Ufficio Traffico e Mobilità, Capodanno 2026, Piazza Castelnuovo, Via Libertà, centro di Palermo, ingorghi, viabilità, mobilità urbana, posti auto, strisce blu, ZTL, mappa interattiva, OpenStreetMap, AequilibraE, MapLibre, open data, dati aperti, OpenDataSicilia, Sicilia">
+  <meta name="author" content="Giovan Battista Vitrano">    <meta name="author" content="Giovan Battista Vitrano per OpenDataSicilia.it">  
+  <!-- Social: gli indirizzi devono essere assoluti. Immagine: scripts/social.py -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Eventi e traffico a Palermo">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Eventi e traffico a Palermo: dove va a finire il traffico?">
+  <meta property="og:description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
+  <meta property="og:url" content="https://palermohub.github.io/simulatore_traffico/">
+  <meta property="og:image" content="https://palermohub.github.io/simulatore_traffico/img/social-card.png">
+  <meta property="og:image:secure_url" content="https://palermohub.github.io/simulatore_traffico/img/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="La domanda «Se un evento chiude alcune strade di Palermo, dove va a finire il traffico?» accanto a una mappa di esempio: strade chiuse in rosso, divieti di sosta in arancio, traffico in aumento in viola e in calo in verde.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Eventi e traffico a Palermo: dove va a finire il traffico?">
+  <meta name="twitter:description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
+  <meta name="twitter:image" content="https://palermohub.github.io/simulatore_traffico/img/social-card.png">
+  <meta name="twitter:image:alt" content="La domanda «Se un evento chiude alcune strade di Palermo, dove va a finire il traffico?» accanto a una mappa di esempio: strade chiuse in rosso, divieti di sosta in arancio, traffico in aumento in viola e in calo in verde.">
+  
+  <link rel="icon" href="img/favicon.ico">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/stile.css">
+  <link rel="stylesheet" href="css/barre.css">
+  <link rel="stylesheet" href="css/stampa.css">
+  <script src="js/tema.js"></script>
+  
+  <!-- Google Analytics non sta qui: lo carica js/consenso.js, solo dopo il consenso -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icona-192.png">
+  <meta name="theme-color" content="#ff9900">
+  
+</head>
+<body class="dx-chiuso">
+  <aside id="pannello-sx" class="pannello" aria-label="Analisi delle strade, mappe, stampa, opzioni e Decifra la PA">
+    <nav id="barra-sx" class="barra-lato" aria-label="Sezioni">
+      <button type="button" class="tab-lato" id="linguetta-sx" data-tab="configura" aria-controls="tab-configura" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="none"/><circle cx="15" cy="12" r="2" fill="none"/><circle cx="7" cy="18" r="2" fill="none"/></svg><span>Analizza strade</span></button>
+      <button type="button" class="tab-lato" id="btn-tab-basi" data-tab="basi" aria-controls="tab-basi" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Mappe di base</span></button>
+      <button type="button" class="tab-lato" id="btn-tab-stampa" data-tab="stampa" aria-controls="tab-stampa" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/></svg><span>Stampa</span></button>
+      <button type="button" class="tab-lato" id="btn-tab-decifra" data-tab="decifra" aria-controls="tab-decifra" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 5.2h11v13.6H6.4a1.8 1.8 0 0 1-1.8-1.8Z"/><path d="M15.6 8.4h3.8v8.6a1.8 1.8 0 0 1-1.8 1.8h-2"/><path d="M7.5 8.6h5.2M7.5 11.6h5.2M7.5 14.6h3.2"/></svg><span>Decifra la PA</span></button>
+      <button type="button" class="tab-lato" id="btn-tab-opzioni" data-tab="opzioni" aria-controls="tab-opzioni" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Opzioni</span></button>
+    </nav>
+    <div class="corpo-pannello">
+    <section id="tab-configura" class="sezione-tab" aria-label="Analizza strade">
+    <header>
+      <h1>Eventi e traffico</h1>
+    </header>
+    <p class="avviso">Stime da modello <strong>non calibrato</strong>. Non sono una previsione del traffico.</p>
+    <section id="scheda-evento">
+      <div id="passi">
+      <details id="passo-evento" name="passi" open>
+      <summary><span class="titolo">① Evento</span> <span id="riassunto-evento" class="riassunto tenue"></span></summary>
+      <div class="contenuto">
+      <div class="riga">
+        <select id="salvati" aria-label="Eventi salvati"></select>
+        <button type="button" id="apri">Apri</button>
+        <button type="button" id="elimina-salvato">Elimina</button>
+        <button type="button" id="nuovo">Nuovo</button>
+      </div>
+      <details id="importa" hidden>
+        <summary>Carica da ordinanza (JSON)</summary>
+        <p class="tenue">Prepara le istruzioni in «Decifra la PA», poi incolla qui tutta la risposta dell’assistente AI.</p>
+        <textarea id="importa-testo" rows="5" aria-label="Risposta dell’assistente AI con il blocco JSON" placeholder="incolla qui la risposta"></textarea>
+        <label class="piccola">oppure scegli un file (.json o .txt)<input type="file" id="importa-file" accept=".json,.txt"></label>
+        <p id="importa-errore" class="errore-importa" role="alert" hidden></p>
+        <button type="button" id="importa-carica" class="primario">Carica</button>
+      </details>
+      <label for="nome">Nome dell'evento</label>
+      <input id="nome" type="text" maxlength="80" placeholder="es. Concerto in piazza">
+      <label for="causa">Causa (non cambia il calcolo)</label>
+      <select id="causa">
+        <option>lavori in corso</option><option>incidente</option><option>concerto</option><option>set di un film</option>
+        <option>manifestazione</option><option>altro evento</option>
+      </select>
+
+      <button type="button" id="avanti-interventi" class="avanti">Vai agli interventi →</button>
+      </div>
+      </details>
+
+      <details id="passo-interventi" name="passi">
+      <summary><span class="titolo">② Interventi</span> <span id="riassunto-interventi" class="riassunto tenue"></span></summary>
+      <div class="contenuto">
+      <p id="avviso-ai" class="avviso" hidden>Compilato da un assistente AI: confronta con l’ordinanza prima di calcolare.</p>
+      <div id="sospesi" hidden>
+        <h3>Da completare</h3>
+        <p class="tenue">Voci dell’ordinanza che non si possono inserire da sole. Completale o scartale prima di calcolare.</p>
+        <ul id="elenco-sospesi" class="elenco"></ul>
+      </div>
+
+      <fieldset id="editore">
+        <legend id="titolo-editore">Nuovo intervento</legend>
+        <p id="testo-dove" class="tenue"></p>
+        <div id="blocco-scelta">
+        <h3>a. Dove</h3>
+        <label id="titolo-modalita">Cosa chiudi?</label>
+        <div id="modalita" class="vista" role="group" aria-labelledby="titolo-modalita">
+          <button type="button" data-modalita="via" aria-pressed="true">Via</button>
+          <button type="button" data-modalita="tratto" aria-pressed="false">Tratto</button>
+          <button type="button" data-modalita="punto" aria-pressed="false">Punto</button>
+          <button type="button" data-modalita="civici" aria-pressed="false">Civici</button>
+        </div>
+        <p id="nota-modalita" class="tenue"></p>
+        <div id="da-via">
+          <input id="cerca-via" type="text" role="combobox" aria-label="Cerca una via" aria-expanded="false" aria-controls="suggerimenti" aria-autocomplete="list" autocomplete="off" placeholder="scrivi almeno 3 lettere">
+          <ul id="suggerimenti" role="listbox" aria-label="Vie trovate" hidden></ul>
+        </div>
+        <div id="da-civici" hidden>
+          <button type="button" id="scegli-civici">Scegli i civici in mappa</button>
+          <p class="tenue">Due clic sui numeri, visibili da vicino. Oppure scrivi via e numeri.</p>
+          <div id="civ-via-box" hidden>
+            <label for="civ-via-anncsu" class="piccola">Nome non trovato fra i civici: scegli la via ANNCSU</label>
+            <select id="civ-via-anncsu"></select>
+          </div>
+          <div class="riga">
+            <label class="piccola">Dal civico<input id="civ-dal" type="text" list="civ-elenco" maxlength="12" autocomplete="off" placeholder="es. 12"></label>
+            <label class="piccola">Al civico<input id="civ-al" type="text" list="civ-elenco" maxlength="12" autocomplete="off" placeholder="es. 40/A"></label>
+          </div>
+          <datalist id="civ-elenco"></datalist>
+          <div id="civ-dal-quale-box" hidden>
+            <label for="civ-dal-quale" class="piccola">Quale punto per il civico di partenza?</label>
+            <select id="civ-dal-quale"></select>
+          </div>
+          <div id="civ-al-quale-box" hidden>
+            <label for="civ-al-quale" class="piccola">Quale punto per il civico di arrivo?</label>
+            <select id="civ-al-quale"></select>
+          </div>
+          <button type="button" id="civ-traccia">Disegna il tratto</button>
+        </div>
+        <div class="riga">
+          <button type="button" id="scegli">Clic A e B in mappa</button>
+          <button type="button" id="scegli-punto" hidden>Scegli con un clic</button>
+        </div>
+        <div class="riga">
+          <select id="riusa" aria-label="Riusa il tratto di un altro intervento"></select>
+        </div>
+        <div id="elenco-vie" hidden></div>
+        <p id="info-tratto" class="tenue">Nessun tratto scelto.</p>
+        <button type="button" id="apri-vicine" disabled>Strade vicine…</button>
+        </div>
+
+        <h3>b. Cosa</h3>
+        <label for="tipo">Tipo</label>
+        <select id="tipo">
+          <option value="chiusura_transito">Chiusura al transito veicolare</option>
+          <option value="restringimento">Restringimento</option>
+          <option value="divieto_sosta_rimozione">Divieto di sosta con rimozione coatta</option>
+        </select>
+
+        <label for="senso">Senso di marcia</label>
+        <select id="senso">
+          <option value="entrambi">entrambi i sensi</option>
+          <option value="ab">solo da A verso B</option>
+          <option value="ba">solo da B verso A</option>
+        </select>
+
+        <div id="campi-restringimento" hidden>
+          <label for="capacita">Capacità che resta (%)</label>
+          <input id="capacita" type="number" min="10" max="90" step="5">
+          <p id="proposta-capacita" class="tenue"></p>
+          <label for="velocita">Velocità massima (km/h, facoltativa)</label>
+          <input id="velocita" type="number" min="5" max="130" step="5">
+        </div>
+
+        <div id="blocco-quando">
+        <h3>c. Quando</h3>
+        <div id="periodi"></div>
+        <div class="riga">
+          <button type="button" data-periodo="continuo">+ periodo continuo</button>
+          <button type="button" data-periodo="ripetuto">+ periodo ripetuto</button>
+        </div>
+        </div>
+        <p class="tenue">Continuo: dalla data e ora di inizio a quella di fine, senza pause. Ripetuto: stessi orari nei giorni scelti; se «alle» è prima di «dalle», si finisce il giorno dopo (00:00 = mezzanotte; 00:00 in tutti e due i campi = tutto il giorno).</p>
+        <div class="riga">
+          <button type="button" id="salva-intervento" class="primario">Aggiungi intervento</button>
+          <button type="button" id="annulla-intervento">Svuota</button>
+        </div>
+      </fieldset>
+
+      <h3>Inseriti</h3>
+      <ul id="elenco-interventi" class="elenco"></ul>
+      <details id="note-ordinanza" open hidden>
+        <summary>Note dall’ordinanza</summary>
+        <ul id="elenco-note"></ul>
+      </details>
+      <button type="button" id="avanti-completamenti" class="avanti">Vai ai completamenti →</button>
+      </div>
+      </details>
+
+      <details id="passo-completamenti" name="passi">
+      <summary><span class="titolo">③ Completamenti (facoltativi)</span> <span id="riassunto-completamenti" class="riassunto tenue"></span></summary>
+      <div class="contenuto">
+      <h3>Altri giorni festivi</h3>
+      <p class="tenue">Domeniche, festività nazionali (Pasquetta compresa) e Santa Rosalia (15 luglio) sono già contate come festive. Aggiungi qui solo altre date.</p>
+      <div class="riga">
+        <input id="festivo" type="date" aria-label="Data festiva">
+        <button type="button" id="aggiungi-festivo">Aggiungi</button>
+      </div>
+      <ul id="festivi" class="etichette"></ul>
+
+      <h3>Luogo dell'evento</h3>
+      <p class="tenue">Segnaposto in mappa (palco, set…): non entra nel calcolo e non genera traffico. Se occupa la carreggiata, aggiungi anche la chiusura di quel tratto. Il segnaposto si può trascinare.</p>
+      <ul id="elenco-punti" class="elenco"></ul>
+      <div class="riga">
+        <select id="punto-tipo" aria-label="Tipo di luogo">
+          <option value="palco">palco</option><option value="set">set</option>
+          <option value="festa">festa</option><option value="ritrovo">ritrovo</option><option value="altro">altro</option>
+        </select>
+        <input id="punto-nome" type="text" maxlength="80" aria-label="Nome del luogo" placeholder="nome (facoltativo)">
+      </div>
+      <button type="button" id="aggiungi-punto">Aggiungi segnaposto in mappa</button>
+      </div>
+      </details>
+
+      </div>
+
+      <div id="barra-calcolo">
+      <div class="riga azioni">
+        <button type="button" id="salva-evento">Salva</button>
+        <button type="button" id="calcola" class="primario">Calcola…</button>
+      </div>
+      <div id="conferma" hidden>
+        <p id="testo-piano"></p>
+        <div class="riga">
+          <button type="button" id="avvia" class="primario">Avvia il calcolo</button>
+          <button type="button" id="rinuncia">Non ora</button>
+        </div>
+      </div>
+      <div id="avanzamento" hidden>
+        <progress id="barra" max="1" value="0"></progress>
+        <p id="passo"></p>
+        <button type="button" id="ferma">Annulla il calcolo</button>
+      </div>
+      </div>
+    </section>
+    </section>
+    <section id="tab-basi" class="sezione-tab" aria-labelledby="titolo-basi" hidden>
+      <h2 id="titolo-basi">Mappe di base</h2>
+      <div id="corpo-basi"></div>
+    </section>
+    <section id="tab-stampa" class="sezione-tab" aria-labelledby="titolo-stampa" hidden>
+      <h2 id="titolo-stampa">Stampa</h2>
+      <div id="corpo-stampa"></div>
+    </section>
+    <section id="tab-decifra" class="sezione-tab" aria-labelledby="titolo-decifra" hidden>
+      <h2 id="titolo-decifra">Decifra la PA</h2>
+      <div id="corpo-decifra"></div>
+    </section>
+    <section id="tab-opzioni" class="sezione-tab" aria-labelledby="titolo-opzioni" hidden>
+      <h2 id="titolo-opzioni">Opzioni</h2>
+
+    <div class="opz-scheda">
+    <h3>Strade e territori</h3>
+    <label for="livello">Territori sulla mappa</label>
+    <select id="livello">
+      <option value="">nessuno</option>
+      <option value="circoscrizione">circoscrizioni</option>
+      <option value="quartiere">quartieri</option>
+      <option value="upl">UPL (unità di primo livello)</option>
+    </select>
+    <label class="interruttore"><input type="checkbox" role="switch" id="mostra-sensi" checked><span>Sensi di marcia in mappa</span></label>
+    <p class="tenue">Frecce sui sensi unici, visibili avvicinando la mappa; senza freccia: doppio senso. Dati OpenStreetMap, non verificati sul posto.</p>
+    <label class="interruttore"><input type="checkbox" role="switch" id="mostra-civici" checked><span>Numeri civici in mappa</span></label>
+    <p class="tenue">Visibili dallo zoom 16. Dati ANNCSU, posizione indicativa.</p>
+    </div>
+      <div id="overlay-opzioni"></div>
+    </section>
+    </div>
+  </aside>
+  <main id="mappa"></main>
+  <div id="barra-cerca" role="search" hidden>
+    <div class="campo-barra">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <input type="text" id="barra-cerca-testo" role="combobox" aria-label="Cerca via e civico, territorio, evento o ordinanza" aria-expanded="false" aria-controls="barra-cerca-menu" aria-autocomplete="list" autocomplete="off" placeholder="Cerca via, civico, zona, evento…  ( / )">
+      <button type="button" id="barra-cerca-azzera" aria-label="Azzera la ricerca" title="Azzera la ricerca" hidden>✕</button>
+      <button type="button" id="barra-cerca-filtri" aria-controls="dx-cerca" aria-expanded="false" aria-label="Filtri di ricerca" title="Filtri di ricerca"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="barra-cerca-conta" hidden></span></button>
+    </div>
+    <ul id="barra-cerca-menu" role="listbox" aria-label="Suggerimenti" hidden></ul>
+  </div>
+  <aside id="pannello-dx" class="pannello" aria-label="Risultati e ricerca">
+    <div class="corpo-pannello" id="corpo-dx">
+    <div id="dx-risultati" class="sezione-dx">
+    <p id="sola-lettura" class="avviso" hidden>Sola lettura: il server di calcolo non risponde, quindi non si possono programmare né calcolare eventi. In locale avviare <code>.venv/bin/python -I scripts/server.py</code>.</p>
+    <header><h2>Risultati</h2></header>
+    <section id="scheda-risultati">
+      <label for="quale">Evento calcolato</label>
+      <select id="quale"></select>
+      <div id="corpo-risultati" hidden>
+        <p id="avviso-superato" class="avviso" hidden>L'evento è stato modificato dopo questo calcolo.</p>
+        <label for="fetta">Momento</label>
+        <select id="fetta"></select>
+        <p id="stato-fetta"></p>
+        <div id="ingorghi"></div>
+        <div id="alternative"></div>
+        <div id="minuti"></div>
+        <div class="vista" role="group" aria-label="Cosa mostrare">
+          <button type="button" data-vista="delta" aria-pressed="true">Differenza</button>
+          <button type="button" data-vista="base" aria-pressed="false">Prima</button>
+          <button type="button" data-vista="dopo" aria-pressed="false">Con l'evento</button>
+        </div>
+        <p id="nota-legenda" class="tenue">La legenda sulla mappa fa anche da filtro: un clic nasconde o mostra una voce.</p>
+        <dl id="indicatori"></dl>
+        <h2>Sull'intero evento</h2>
+        <div class="scorri"><table id="totali"></table></div>
+        <h2>Vie più impattate</h2>
+        <ol id="classifica"></ol>
+        <h2 id="titolo-aree">Aree</h2>
+        <div class="scorri"><table id="aree"></table></div>
+        <button type="button" id="esporta">Esporta come file fissi</button>
+      </div>
+    </section>
+    </div>
+    <div id="dx-cerca" class="sezione-dx" hidden>
+      <header><h2>Cerca</h2></header>
+      <p class="tenue">I filtri sono collegati: ognuno offre solo ciò che è compatibile con gli altri. Il numero accanto a una voce conta le vie.</p>
+      <div id="corpo-cerca"></div>
+    </div>
+    </div>
+    <nav id="barra-dx" class="barra-lato" aria-label="Risultati e ricerca">
+      <button type="button" class="tab-lato" id="linguetta-dx" data-tab-dx="risultati" aria-controls="dx-risultati" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Risultati</span></button>
+      <button type="button" class="tab-lato" id="btn-tab-cerca" data-tab-dx="cerca" aria-controls="dx-cerca" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Cerca</span></button>
+    </nav>
+  </aside>
+  <p id="messaggio" role="status" aria-live="polite"></p>
+
+  <section id="vicine" aria-labelledby="vicine-titolo" hidden>
+    <header><h2 id="vicine-titolo">Vie vicine</h2><button type="button" id="vicine-chiudi">Chiudi</button></header>
+    <div id="vicine-selezione">
+      <span id="titolo-prende">Ctrl+clic prende:</span>
+      <div id="vicine-prende" class="vista" role="group" aria-labelledby="titolo-prende">
+        <button type="button" data-prende="via" aria-pressed="false">Via</button>
+        <button type="button" data-prende="tratto" aria-pressed="false">Tratto</button>
+        <button type="button" data-prende="punto" aria-pressed="true">Punto</button>
+        <button type="button" data-prende="civici" aria-pressed="false">Civici</button>
+      </div>
+      <p id="selezione-nota" class="tenue"></p>
+      <p id="selezione-conta" role="status"></p>
+      <div class="riga">
+        <button type="button" id="selezione-tocco" aria-pressed="false">Scegli in mappa</button>
+        <button type="button" id="selezione-annulla" hidden>Deseleziona</button>
+      </div>
+      <div id="selezione-comandi" class="caselle" role="group" aria-label="Per tutte le strade selezionate" hidden>
+        <label><input type="checkbox" data-tipo="chiusura_transito">Chiusura</label>
+        <label><input type="checkbox" data-tipo="divieto_sosta_rimozione">Divieto di sosta</label>
+      </div>
+    </div>
+    <div class="riga">
+      <label class="piccola">Inizio comune<input type="datetime-local" id="vicine-inizio"></label>
+      <label class="piccola">Fine comune<input type="datetime-local" id="vicine-fine"></label>
+    </div>
+    <label for="vicine-raggio">Quali strade</label>
+    <select id="vicine-raggio">
+      <option value="0">che toccano il tratto</option>
+      <option value="100">entro 100 m</option>
+      <option value="200">entro 200 m</option>
+    </select>
+    <p class="tenue">Chiusura = chiusura al transito veicolare. Divieto = divieto di sosta con rimozione coatta. Valgono nei due sensi: senso e periodi ripetuti si cambiano poi con «Modifica». Civici ANNCSU indicativi: un tratto non si spezza tra due incroci.</p>
+    <p class="tenue">Scrivi l’orario comune, poi spunta le strade da chiudere, compresa la prima: ogni spunta entra subito nell’evento. Se la togli esce; se la rimetti torna com’era.</p>
+    <p id="vicine-stato" class="tenue" role="status"></p>
+    <ul id="vicine-elenco" class="elenco"></ul>
+    <footer>
+      <p id="vicine-errore" role="alert"></p>
+    </footer>
+  </section>
+
+  <div id="legenda-interventi" class="legenda-mappa" role="group" aria-label="Legenda dell'evento: clic per nascondere o mostrare" hidden>
+    <strong>Informazioni</strong>
+    <dl id="info-quando">
+      <div><dt>Inizio Chiusura/Divieto</dt><dd id="info-inizio"></dd></div>
+      <div><dt>Fine Chiusura/Divieto</dt><dd id="info-fine"></dd></div>
+    </dl>
+    <p id="info-nota"></p>
+    <button type="button" data-tipo="chiusura_transito" aria-pressed="true"><i class="chiusura"></i><b class="segnale chiusura_transito" aria-hidden="true"></b>chiusura al transito</button>
+    <button type="button" data-tipo="divieto_sosta_rimozione" aria-pressed="true"><i class="divieto"></i><b class="segnale divieto_sosta_rimozione" aria-hidden="true"></b>divieto di sosta con rimozione</button>
+    <button type="button" data-tipo="restringimento" aria-pressed="true"><i class="restringimento"></i><b class="segnale restringimento" aria-hidden="true"></b>restringimento</button>
+    <div class="info-numeri">
+      <div><span id="info-strade"></span><small id="info-strade-nome">strade</small></div>
+      <div id="info-durata-box"><span id="info-durata"></span><small id="info-durata-nome">durata</small></div>
+    </div>
+  </div>
+  <div id="legenda-traffico" class="legenda-mappa" role="group" aria-label="Legenda del traffico: clic per nascondere o mostrare" hidden></div>
+
+  <details id="elenco-strade" hidden>
+    <summary>Strade interessate (<span id="conta-strade">0</span>)</summary>
+    <div id="corpo-strade">
+      <div id="totale-posti"></div>
+      <ul id="lista-strade"></ul>
+    </div>
+    <p class="nota-civici">Civici indicativi (ANNCSU). Posti auto: stima dei teorici; blu dalle ordinanze AMAT 2026, in vigore via per via.</p>
+  </details>
+
+  <dialog id="info" aria-labelledby="titolo-info">
+    <header>
+      <div>
+        <h2 id="titolo-info">Eventi e traffico a Palermo</h2>
+        <p>Informazioni, metodo e guida all’uso</p>
+      </div>
+      <form method="dialog"><button aria-label="Chiudi" title="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    </header>
+    <div id="schede-info" role="group" aria-label="Sezione">
+      <button type="button" data-info="fonti" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Fonti dei dati</span></button>
+      <button type="button" data-info="metodo" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"/></svg><span>Metodo e limiti</span></button>
+      <button type="button" data-info="credits" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.1.8 3.5 2.8 3.5 5.5"/></svg><span>Credits</span></button>
+      <button type="button" data-info="guida" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Guida</span></button>
+      <button type="button" data-info="privacy" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/></svg><span>Privacy</span></button>
+    </div>
+    <div id="corpo-info" tabindex="-1">
+    <section id="info-privacy" aria-label="Privacy" hidden>
+      <p>Come questa applicazione tratta i dati, secondo il Regolamento (UE) 2016/679 (GDPR). Il simulatore non chiede registrazione e non raccoglie nomi, indirizzi email o moduli.</p>
+      <h3>Titolare del trattamento</h3>
+      <p><strong>OpenDataSicilia</strong>, comunità che pubblica questo progetto. Vedi anche la <a href="https://opendatasicilia.it/informativa-privacy-estesa/" target="_blank" rel="noopener">informativa sui cookie di opendatasicilia.it</a>.</p>
+      <h3>Contatto</h3>
+      <p>La <a href="https://groups.google.com/g/opendatasicilia" target="_blank" rel="noopener">mailing list di OpenDataSicilia</a> o le <a href="https://github.com/opendatasicilia/opendatasicilia.it/discussions" target="_blank" rel="noopener">discussioni su GitHub</a>. Sono spazi pubblici: non scriverci dati personali; chiedi come inviarli in privato.</p>
+      <h3>Quali dati e perché</h3>
+      <table>
+        <tr><th>Dato</th><th>Finalità</th><th>Base giuridica</th><th>Conservazione</th></tr>
+        <tr><td>Indirizzo IP e dati tecnici delle richieste</td><td>Far arrivare pagine, mappe e librerie</td><td>Legittimo interesse (art. 6.1.f)</td><td>Secondo i fornitori elencati sotto</td></tr>
+        <tr><td>Statistiche di visita e cookie di Google Analytics</td><td>Contare le visite e capire che cosa si usa</td><td>Consenso (art. 6.1.a)</td><td>Cookie fino a 13 mesi; dati in Google Analytics al massimo 14 mesi</td></tr>
+        <tr><td>Preferenze nel browser</td><td>Ricordare tema, mappa, interruttori e le tue scelte</td><td>Memorizzazione tecnica, senza consenso</td><td>Finché non cancelli i dati del sito</td></tr>
+        <tr><td>Posizione</td><td>Mostrarti sulla mappa, solo se premi «La mia posizione»</td><td>Consenso dato al browser</td><td>Non viene inviata né salvata dall’app</td></tr>
+      </table>
+      <h3>Statistiche</h3>
+      <p>Google Analytics parte <strong>solo se premi «Accetta»</strong>. Puoi cambiare idea quando vuoi con «Preferenze cookie»: rifiutando, la raccolta si ferma e l’app cancella i cookie di Analytics che può raggiungere. Secondo <a href="https://support.google.com/analytics/answer/12017362" target="_blank" rel="noopener">la documentazione di Google</a>, Analytics non registra né conserva gli indirizzi IP degli utenti di UE, Svizzera e Regno Unito.</p>
+      <h3>Servizi esterni</h3>
+      <p>Per funzionare, il browser si collega a questi servizi, che ricevono il tuo indirizzo IP e i dati tecnici della richiesta. Possono trattarli anche fuori dall’Unione Europea, con le garanzie indicate nelle loro informative.</p>
+      <ul>
+        <li>GitHub Pages, che ospita l’app: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">informativa</a></li>
+        <li>unpkg (rete Cloudflare), per la libreria della mappa: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">informativa di Cloudflare</a></li>
+        <li>CARTO, mappa di sfondo: <a href="https://carto.com/privacy/" target="_blank" rel="noopener">informativa</a></li>
+        <li>OpenStreetMap, se scegli la sua mappa: <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">informativa</a></li>
+        <li>Esri, se scegli le sue mappe o immagini: <a href="https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement" target="_blank" rel="noopener">informativa</a></li>
+        <li>Google Analytics, solo col consenso: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">informativa</a></li>
+      </ul>
+      <p>La pagina di PalermoHub che può ospitare l’app è un sito distinto da questa applicazione.</p>
+      <h3>Memoria del browser</h3>
+      <p>L’app salva sul tuo dispositivo voci che iniziano per <code>simulatore-traffico-</code>: preferenze, scelta sulle statistiche e rifiuto dell’invito a installare.</p>
+      <h3>Link condivisi</h3>
+      <p>Il link di «Condividi quello che vedi» contiene vista, evento, filtri, testo cercato e scheda aperta. Non contiene la tua posizione né il testo di «Decifra la PA». Chi riceve il link vede quei dati; non inserire dati personali nella ricerca prima di condividere.</p>
+      <h3>«Decifra la PA»</h3>
+      <p>La pagina non interroga nessuna intelligenza artificiale. Il testo esce dal browser solo se usi «Apri» o «Condividi», o se lo incolli tu: da quel momento vale l’informativa del servizio che scegli.</p>
+      <h3>I tuoi diritti</h3>
+      <p>Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità, opporti al trattamento e revocare il consenso (artt. 15–22 e 7 del GDPR). Puoi presentare reclamo al <a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
+      <p class="tenue">Aggiornata il 28 novembre 2026.</p>
+      <p><button type="button" id="preferenze-cookie">Preferenze cookie</button></p>
+    </section>
+    <section id="info-guida" aria-label="Guida" hidden>
+      <p>Guida in parole semplici. Tocca un titolo per aprirlo. Tocca un’immagine per vederla grande e sfogliare tutte le schermate.</p>
+      <p class="avviso">I numeri sono <strong>stime di un modello non calibrato</strong>. Le schermate sono solo esempi: dopo un nuovo calcolo i valori possono cambiare.</p>
+
+      <details open><summary>1. Che cos’è questa app</summary>
+        <p>È un <strong>simulatore</strong>. Risponde a una domanda: <em>«se per un evento chiudo o restringo alcune strade di Palermo, dove si sposta il traffico?»</em>. L’evento può essere un lavoro in corso, un incidente, un concerto, il set di un film, una manifestazione.</p>
+        <p><strong>Come ragiona.</strong> Il programma conosce la rete delle strade (da OpenStreetMap) e una stima di quanti viaggi in auto si fanno, da dove a dove (da dati ISTAT). Fa «viaggiare» queste auto due volte:</p>
+        <ol>
+          <li>con le strade <strong>come sono</strong>, senza l’evento;</li>
+          <li>con le <strong>chiusure e gli altri interventi</strong> dell’evento.</li>
+        </ol>
+        <p>Poi confronta le due prove. Ogni auto virtuale cerca la strada più veloce; se una strada si riempie diventa più lenta e qualcuno ne sceglie un’altra.</p>
+        <p><strong>Che cosa non è.</strong></p>
+        <ul>
+          <li>Non è traffico in tempo reale e non è una previsione di quello che succederà.</li>
+          <li>I «veicoli» sono calcolati, non contati per strada. Confrontati con i conteggi del 2009, i valori del modello sono risultati molto più bassi (i dettagli sono in «Metodo e limiti»).</li>
+          <li>Solo la punta del mattino (07:15–08:15) dei giorni feriali parte dai dati. Gli altri orari, il sabato e i festivi sono <strong>ipotesi</strong>.</li>
+          <li>Il confronto tra «prima» e «con l’evento» serve per orientarsi e per decidere dove controllare meglio. Non basta per decidere da solo, e anche le differenze non sono verificate sul campo.</li>
+        </ul>
+        <figure><img src="img/guida/panoramica.jpg" width="1500" height="920" loading="lazy" alt="Pagina intera: a sinistra la configurazione, al centro la mappa con le strade chiuse in rosso e i divieti di sosta in arancio">
+          <figcaption>La pagina: a sinistra si configura l’evento, al centro c’è la mappa. Il pannello «Risultati» si apre da destra.</figcaption></figure>
+      </details>
+
+      <details><summary>2. Com’è fatta la pagina</summary>
+        <ul>
+          <li><strong>Pannello a sinistra («Configura»)</strong>: qui descrivi l’evento.</li>
+          <li><strong>Decifra la PA</strong> (nel pannello sinistro): incolli il link o il testo di un avviso o di un bando e la pagina prepara le istruzioni da dare a un assistente AI, perché lo spieghi in italiano semplice. Per le ordinanze sul traffico l’AI prepara anche i dati da caricare in «Analizza strade» (sezione 9). La pagina non chiama nessuna AI.</li>
+          <li><strong>Cerca</strong> (barra in basso al centro della mappa, tasto <kbd>/</kbd>; sul telefono: «Menu», poi «Cerca»): scrivi una via, «via e numero» per un civico, un territorio, un evento o il numero di un’ordinanza. Il pulsante accanto alla barra, o la linguetta «Cerca» a destra, apre i filtri: circoscrizione, quartiere, UPL, via, civico, evento, causa, tipo di intervento, tipo di strada, ZTL. Ogni filtro offre solo ciò che è compatibile con gli altri. Le strade trovate si evidenziano in giallo. Cercare non modifica l’evento che stai preparando. La <strong>✕</strong> nella barra azzera tutto.</li>
+          <li><strong>Mappa al centro</strong>: si sposta trascinando. Con <strong>+</strong> e <strong>−</strong> si ingrandisce; il pulsante con la casa torna su Palermo; la <strong>i</strong> apre questa finestra; il pulsante con la luna o il sole passa dal tema scuro a quello chiaro, per la pagina e per la mappa. All’avvio il tema è chiaro; la scelta resta salvata nel browser.</li>
+          <li><strong>Pannello a destra («Risultati»)</strong>: qui leggi che cosa ha calcolato il modello.</li>
+          <li>Le <strong>linguette</strong> «Analizza strade», «Risultati» e «Cerca» aprono e chiudono i pannelli. Sul telefono se ne vede uno alla volta.</li>
+          <li><strong>Strade interessate</strong>, in alto sulla mappa: elenco delle vie con un intervento. In cima c’è la strada oggetto dell’evento (quella del primo intervento inserito), poi le altre in ordine alfabetico. Per ogni tratto dà la lunghezza e i civici da… a…: sono il numero più basso e il più alto trovati sul tratto. Un clic porta la mappa sulla via.</li>
+          <li><strong>Opzioni mappa</strong> (nel pannello sinistro): mostra circoscrizioni, quartieri o UPL e le frecce dei sensi unici, visibili da vicino. Le frecce vengono da OpenStreetMap e non sono verificate sul posto.</li>
+          <li><strong>Numeri civici</strong>: compaiono in mappa dallo zoom 16. Vengono da ANNCSU, la posizione è indicativa; dove sono fitti se ne vede solo una parte, avvicinando la mappa ne compaiono altri. Un clic su un numero mostra via, civico, circoscrizione, quartiere e UPL. All’inizio sono attivi: si spengono con l’interruttore in «Opzioni mappa».</li>
+          <li>Un <strong>clic su una strada</strong> apre la sua scheda; sulle strade colorate o con un intervento basta anche passarci sopra con il mouse.</li>
+        </ul>
+        <p>Nella versione pubblicata come semplice sito («sola lettura») il pannello «Configura» non c’è: si guardano solo i risultati già pronti. Per creare eventi serve il programma di calcolo acceso sul computer.</p>
+      </details>
+
+      <details><summary>3. Configurare l’evento, passo per passo</summary>
+        <h3>① Evento</h3>
+        <ol>
+          <li>Premi <strong>Nuovo</strong>. Per riprendere un lavoro, sceglilo nell’elenco e premi <strong>Apri</strong>.</li>
+          <li>Scrivi il <strong>nome</strong>. È obbligatorio.</li>
+          <li>Scegli la <strong>causa</strong>: lavori in corso, incidente, concerto, set di un film, manifestazione o altro evento. È solo un’etichetta: non cambia il calcolo.</li>
+        </ol>
+        <h3>Se l’evento è un incidente</h3>
+        <p>La causa «incidente» da sola non chiude nulla. Descrivi che cosa succede alla strada con uno o più interventi:</p>
+        <ul>
+          <li><strong>strada bloccata</strong>: «Chiusura al transito veicolare»; se è fermo un solo senso, scegli il senso di marcia;</li>
+          <li><strong>corsia occupata o traffico che passa a fatica</strong>: «Restringimento», con la capacità che resta;</li>
+          <li><strong>dove</strong>: di solito «Punto» oppure «Tratto»;</li>
+          <li><strong>quando</strong>: un periodo continuo, dall’ora dell’incidente a quella in cui pensi che la strada torni libera.</li>
+        </ul>
+        <p class="avviso"><strong>Attenzione, per gli incidenti il modello è ancora meno adatto.</strong> Calcola la situazione in cui tutti sanno già del blocco e hanno scelto un’altra strada. In un incidente improvviso molti non lo sanno e restano in coda, e il modello le code non le calcola. Può servire a ragionare su dove potrebbe spostarsi il traffico se il blocco dura. <strong>Non va usato per gestire un’emergenza in corso.</strong> Anche il calcolo richiede tempo.</p>
+        <h3>② Interventi</h3>
+        <p>Un intervento è una cosa che succede a una strada. Per ognuno rispondi a tre domande: <strong>dove, cosa, quando</strong>.</p>
+        <figure><img src="img/guida/intervento.jpg" width="366" height="1538" loading="lazy" alt="Modulo di un nuovo intervento: in Dove un elenco di tre vie, due accese e una spenta; poi Cosa, Quando con un periodo continuo e uno ripetuto, e il pulsante Aggiungi 2 interventi">
+          <figcaption>Il modulo: Dove, Cosa, Quando. Qui l’elenco ha tre vie e una è spenta: aggiungendo nascono due interventi.</figcaption></figure>
+        <p><strong>a. Dove</strong> (domanda «Cosa chiudi?»)</p>
+        <ul>
+          <li><strong>Via</strong>: scrivi almeno 3 lettere e scegli dall’elenco. Prende tutta la via nel comune. Se la via è in più pezzi nasce un intervento per pezzo.</li>
+          <li><strong>Tratto</strong>: premi «Clic A e B in mappa» (il pulsante si trova solo qui), clicca dove comincia e poi dove finisce, sulla stessa via.</li>
+          <li><strong>Punto</strong>: un solo clic. Prende un solo segmento, in genere da un incrocio al successivo.</li>
+          <li><strong>Civici</strong>: la sola parte di una via fra due numeri civici (vedi «Chiudere solo fra due civici», qui sotto).</li>
+          <li><strong>Riusa un tratto</strong>: riprende la strada di un intervento già inserito. Il menu compare quando ce n’è almeno uno.</li>
+          <li><strong>Elenco di vie</strong>: in un intervento nuovo ogni scelta aggiunge una riga, così più vie entrano in una volta con lo stesso «Cosa» e lo stesso «Quando».
+            <ul>
+              <li>Il comando acceso/spento a sinistra decide se la via entra; <strong>✕</strong> toglie la riga; <strong>«Svuota elenco»</strong> le toglie tutte. Un clic sul nome porta la mappa sulla via.</li>
+              <li>Le vie accese sono disegnate in blu, quelle spente in grigio tratteggiato. Le spente non entrano nel calcolo.</li>
+              <li>Cambiare «Via», «Tratto», «Punto» o «Civici» non svuota l’elenco. Per correggere una scelta togli la riga vecchia: quella nuova si aggiunge, non la sostituisce. La stessa scelta non entra due volte; se due righe si sovrappongono compare un avviso.</li>
+              <li>Con più vie accese il senso di marcia resta «entrambi i sensi». Nasce un intervento per ogni pezzo e il pulsante dice quanti («Aggiungi 3 interventi»). Poi ognuno si modifica da solo.</li>
+              <li>Dopo l’aggiunta le vie spente restano in elenco: puoi riaccenderle e inserirle con un altro «Cosa» (per esempio prima le chiusure, poi i divieti di sosta). Una percentuale scritta da te non viene riscritta quando l’elenco cambia.</li>
+              <li>«Svuota» in fondo al modulo, «Nuovo», «Apri» e il caricamento di un’ordinanza svuotano l’elenco. L’elenco non c’è in «Modifica» e quando completi una voce di ordinanza: lì una nuova scelta sostituisce la precedente. Se l’elenco ha almeno due righe, «Modifica», «Duplica» e «Completa» chiedono conferma; il caricamento di un’ordinanza la chiede anche per una riga sola.</li>
+            </ul>
+          </li>
+        </ul>
+        <p>Con «Via», «Tratto» e «Punto» il programma non spezza un segmento a metà: il tratto arriva fino agli incroci. <strong>Controlla sempre in mappa</strong> i punti A e B. Se una via ha due carreggiate separate, la scelta può prenderne una sola.</p>
+        <p><strong>b. Cosa</strong></p>
+        <ul>
+          <li><strong>Chiusura al transito veicolare</strong>: le auto non passano più.</li>
+          <li><strong>Restringimento</strong>: le auto passano, ma peggio. Indica la <strong>capacità che resta</strong> (da 10 a 90%), cioè quante auto passano ancora rispetto a prima, oppure una velocità massima, oppure entrambe. Esempio: 50% = la strada ne smaltisce circa la metà. Il valore proposto è un’ipotesi.</li>
+          <li><strong>Divieto di sosta con rimozione coatta</strong>: nel modello la strada scorre solo un poco meglio. I posti auto coinvolti sono <strong>solo contati</strong> (vedi «Posti auto»): non si calcola dove andranno le auto.</li>
+        </ul>
+        <p><strong>Senso di marcia</strong>: «entrambi i sensi», oppure solo da A verso B o da B verso A.</p>
+        <p><strong>c. Quando</strong>. Serve almeno un periodo.</p>
+        <ul>
+          <li><strong>Periodo continuo</strong>: da una data e ora a un’altra, senza pause. Esempio: dal 31/12 alle 18:00 all’1/1 alle 06:00.</li>
+          <li><strong>Periodo ripetuto</strong>: stesso orario in più giorni. Esempio: dalle 08:00 alle 18:00, ogni lunedì e martedì del mese. Se l’ora di fine viene prima di quella di inizio, si finisce il giorno dopo.</li>
+        </ul>
+        <p>Alla fine premi <strong>Aggiungi intervento</strong> (o «Aggiungi … interventi»). Finché non lo premi, l’intervento non fa parte dell’evento. L’elenco «Inseriti» permette di modificare, duplicare o eliminare; si può fare anche dalla mappa (vedi «Correggere dalla mappa»).</p>
+        <h3>Chiudere solo fra due civici</h3>
+        <p>Serve quando il tratto comincia e finisce a metà della strada, per esempio «via Dante, dal civico 12 al civico 60». La linea parte <strong>di fronte al primo civico</strong> e finisce <strong>di fronte al secondo</strong>, senza arrivare agli incroci.</p>
+        <ol>
+          <li>In «Cosa chiudi?» premi <strong>Civici</strong>.</li>
+          <li>Scrivi almeno 3 lettere della via e sceglila dall’elenco.</li>
+          <li>Scrivi <strong>Dal civico</strong> e <strong>Al civico</strong>, anche con esponente (per esempio 12/A). Se lo stesso numero ha più punti, scegli quartiere e UPL.</li>
+          <li>Premi <strong>Disegna il tratto</strong>. Sotto compaiono la lunghezza e i civici scelti.</li>
+          <li><strong>Controlla in mappa</strong>, poi indica «Cosa» e «Quando» e premi <strong>Aggiungi intervento</strong>.</li>
+        </ol>
+        <p><strong>Senza scrivere</strong>: premi <strong>«Scegli i civici in mappa»</strong> e clicca il civico di partenza e poi quello di arrivo, sulla stessa via. Via, «dal» e «al» si compilano da soli e il tratto si disegna. I numeri si vedono solo da vicino e devono essere accesi in «Opzioni».</p>
+        <figure><img src="img/guida/civici-modulo.jpg" width="366" height="549" loading="lazy" alt="Modalità Civici con il pulsante «Scegli i civici in mappa», via Dante dal civico 12 al civico 60 e, sotto, l’elenco con una riga di 289 metri">
+          <figcaption>La modalità «Civici» compilata.</figcaption></figure>
+        <p>In mappa <strong>A</strong> è di fronte al primo civico e <strong>B</strong> di fronte al secondo. Una linea sottile unisce ogni civico scelto alla strada: così vedi dove è caduto. Avvicinando la mappa si leggono i numeri.</p>
+        <figure><img src="img/guida/civici-mappa.jpg" width="1088" height="920" loading="lazy" alt="Mappa con il tratto di via Dante in blu, A di fronte al civico 12 e B di fronte al civico 60">
+          <figcaption>Via Dante, dal civico 12 al civico 60.</figcaption></figure>
+        <ul>
+          <li><strong>Che cosa riguarda solo la parte scelta</strong>: la linea in mappa e nella stampa, i metri e i posti auto. I posti sono una stima in proporzione alla lunghezza: non si sa in quale punto della strada stanno gli stalli blu.</li>
+          <li><strong>Che cosa non cambia</strong>: nel calcolo del traffico l’intervento vale per <strong>l’arco intero</strong>, cioè il segmento di strada della rete in cui cade il civico.</li>
+          <li><strong>Numeri e posizioni</strong> vengono da ANNCSU. Un numero che manca non viene sostituito con quello vicino. Controlla la distanza fra civico e strada scritta nel messaggio: se è grande, può esserci un errore.</li>
+          <li><strong>Vie con nome diverso</strong>: se il nome in mappa non coincide con quello di ANNCSU, ti viene chiesto di scegliere la via ANNCSU. Le strade <strong>senza nome</strong> non si possono scegliere così.</li>
+          <li><strong>Due carreggiate</strong>: se non viene usato il pezzo di strada più vicino al civico, un avviso lo dice. Controlla in mappa.</li>
+          <li><strong>Se il tratto non si trova</strong> («non risultano collegati», «più corto di 1 m»), usa «Tratto» con i due clic in mappa.</li>
+        </ul>
+        <h3>Posti auto</h3>
+        <p>Per chiusure e divieti di sosta la pagina conta i posti delle strade scelte, sui due lati, qualunque sia il senso: nell’elenco «Strade interessate» (con il totale in cima, ogni strada contata una volta), in «Vie vicine», nel suggerimento in mappa e nelle note dei risultati.</p>
+        <ul>
+          <li><strong>Posti teorici</strong>: stima dalla lunghezza, un posto ogni 5 m (3,5 m se obliqui, 2,5 m a pettine) con 5 m liberi a ogni capo. Passi carrabili, divieti, fermate e posti riservati non sono tolti. Nelle strade a due carreggiate sono contati anche i lati verso lo spartitraffico.</li>
+          <li><strong>Posti blu</strong>: dalle ordinanze AMAT del 10/08/2026, strada per strada. «Circa» quando è presa solo una parte di un tratto dell’ordinanza. Il nuovo regime entra in vigore via per via, quando la segnaletica è pronta: su una strada può valere ancora la disciplina precedente.</li>
+          <li><strong>«Nessun dato abbinato»</strong> non vuol dire zero: la riga può mancare o non essere stata collegata alla mappa. In zona F l’elenco strada per strada non è disponibile.</li>
+          <li>Gli eventi salvati prima di questa funzione mostrano «posti auto: non calcolati»: usa «Modifica» e «Aggiorna intervento».</li>
+        </ul>
+
+        <h3>Strade vicine</h3>
+        <p>Per chiudere in una volta le strade intorno a un tratto. Si apre da solo dopo la scelta con A e B, ma solo per la prima via dell’elenco. Poi si apre con il pulsante «Strade vicine…», che compare con una sola via accesa, in un pezzo solo. Può comparire anche dopo un inserimento, per tornare intorno all’ultimo tratto per cui lo hai aperto.</p>
+        <ol>
+          <li>Imposta <strong>inizio e fine comune</strong>.</li>
+          <li>Scegli quali strade mostrare: quelle che toccano il tratto, o entro 100 o 200 metri.</li>
+          <li>Metti la spunta su <strong>Chiusura</strong> o <strong>Divieto di sosta</strong> sotto ogni strada, compresa la prima. L’intervento entra <strong>subito</strong> nell’evento. Cambiare dopo l’orario comune non tocca quelli già inseriti.</li>
+          <li>Per un orario diverso usa <strong>«cambia orario»</strong> sotto la casella spuntata. Se l’intervento ha periodi ripetuti o più periodi compare «Modifica».</li>
+        </ol>
+        <p><strong>Hai sbagliato?</strong> Togli la spunta: l’intervento esce subito, senza richiesta di conferma. Rimettila e torna com’era, con orario, periodi, senso e altre impostazioni. Il programma lo ricorda finché non ricarichi la pagina, premi «Nuovo», apri un altro evento o carichi un’ordinanza. Come sempre, l’evento salvato cambia solo con «Salva».</p>
+        <p>Una casella è bloccata quando la strada è <strong>compresa in un altro intervento</strong>, più lungo o diviso in più interventi: toglierla cancellerebbe anche altri tratti. Usa «Modifica», se c’è, oppure scegli nell’elenco a sinistra.</p>
+        <p>Sotto ogni strada ci sono la lunghezza del pezzo e i civici da… a…. I numeri civici sono indicativi.</p>
+        <p>Una strada senza nome può comparire come «Strada senza nome, presso…». «Presso» viene dai civici ANNCSU: è la via degli indirizzi, non per forza il nome della strada.</p>
+        <figure><img src="img/guida/strade-vicine.jpg" width="360" height="900" loading="lazy" alt="Finestra Vie vicine: in cima «Ctrl+clic prende» con Via, Tratto, Punto e Civici; poi l’orario comune e le strade con le caselle Chiusura e Divieto di sosta, una spuntata con «cambia orario»">
+          <figcaption>«Strade vicine»: le caselle spuntate fanno parte dell’evento.</figcaption></figure>
+        <h4>Scegliere più strade in mappa</h4>
+        <p>Con il pannello aperto, <strong>Ctrl+clic</strong> (⌘ su Mac) su una strada la seleziona; un altro Ctrl+clic la deseleziona. Si può scegliere <strong>qualunque strada della rete nel comune di Palermo</strong>. In «Ctrl+clic prende» decidi che cosa: <strong>Via</strong> (la via intera), <strong>Tratto</strong> (due clic, A e B), <strong>Punto</strong> (il pezzo in elenco o il singolo segmento) o <strong>Civici</strong> (due clic su due numeri della stessa via, visibili da vicino; vale la parte fra i due, ma nel calcolo del traffico l’intervento vale per l’arco intero). Cambiare scelta non svuota la selezione, così puoi mescolare. Sul telefono premi <strong>«Scegli in mappa»</strong>: finché è attivo, ogni tocco seleziona. Le strade selezionate hanno un alone azzurro; selezionare non cambia l’evento.</p>
+        <p>In cima al pannello le caselle <strong>Chiusura</strong> e <strong>Divieto di sosta</strong> valgono per tutte le strade selezionate: vuota, nessuna ha l’intervento; con la spunta, tutte; a metà, solo alcune (un clic lo aggiunge a quelle che mancano). Togliendo la spunta lo togli a tutte. La selezione resta, così puoi correggere. «Deseleziona» o Esc la svuotano senza toccare gli interventi (se c’è un primo punto in attesa, Esc annulla prima quello); chiudendo il pannello si svuota. Le strade comprese in un altro intervento non cambiano.</p>
+        <figure><img src="img/guida/vicine-selezione.jpg" width="1500" height="920" loading="lazy" alt="Pannello con tre strade selezionate e la casella comune Divieto di sosta a metà; in mappa le tre strade hanno un alone azzurro">
+          <figcaption>Tre strade selezionate: due hanno già il divieto, perciò la casella comune è a metà.</figcaption></figure>
+        <h3>Correggere dalla mappa</h3>
+        <p>Per cambiare un intervento non serve cercarlo nell’elenco: <strong>clicca la sua linea in mappa</strong>.</p>
+        <ul>
+          <li>Ogni intervento nel popup ha <strong>«Modifica»</strong>, che apre a sinistra il modulo già compilato, e <strong>«Duplica»</strong>.</li>
+          <li>Sotto ci sono le caselle <strong>Chiusura</strong> e <strong>Divieto di sosta</strong> per quel tratto (per un restringimento esistente c’è anche la sua). <strong>La casella è l’intervento</strong>: se togli la spunta esce subito, senza richiesta di conferma; se la rimetti torna com’era.</li>
+          <li>Una casella spuntata per la prima volta prende i periodi dell’intervento già presente sul tratto e vale nei due sensi.</li>
+          <li>Dopo aver tolto tutto, clicca di nuovo la strada per rimetterlo.</li>
+          <li>Da vicino, un clic su un numero civico apre la scheda del civico: clicca la linea lontano dai numeri.</li>
+        </ul>
+        <figure><img src="img/guida/popup-caselle.jpg" width="240" height="420" loading="lazy" alt="Popup di Piazza Ignazio Florio con il divieto di sosta, i pulsanti Modifica e Duplica e le caselle Chiusura e Divieto di sosta">
+          <figcaption>Il popup di una strada, con le caselle.</figcaption></figure>
+        <h3>③ Completamenti (facoltativi)</h3>
+        <ul>
+          <li><strong>Altri giorni festivi</strong>: domeniche, feste nazionali e Santa Rosalia (15 luglio) sono già contate. Aggiungi solo altre date.</li>
+          <li><strong>Luogo dell’evento</strong>: un segnaposto (palco, set, festa…) che puoi trascinare. <strong>Non entra nel calcolo</strong> e non aggiunge traffico. Se il palco occupa la strada, inserisci anche la chiusura. Allo stesso modo il modello non conta le persone che arrivano per l’evento.</li>
+        </ul>
+      </details>
+
+      <details><summary>4. Fare il calcolo</summary>
+        <ol>
+          <li><strong>Salva</strong> conserva l’evento senza calcolare. L’intervento lasciato a metà non viene salvato.</li>
+          <li><strong>Calcola…</strong> non parte subito: mostra quante ore e quante «situazioni diverse» ci sono, quante <strong>assegnazioni</strong> servono e quanto tempo ci vuole.</li>
+          <li><strong>Avvia il calcolo</strong> salva l’evento e comincia. «Non ora» chiude senza fare nulla.</li>
+          <li>Una barra mostra l’avanzamento. <strong>Annulla il calcolo</strong> lo ferma; le parti già finite restano in memoria.</li>
+          <li>Alla fine si apre il pannello «Risultati».</li>
+        </ol>
+        <p><strong>Che cos’è un’assegnazione?</strong> È una prova completa: il modello distribuisce tutte le auto sulle strade. Ne servono diverse perché il traffico cambia secondo la fascia oraria, il tipo di giorno e quali chiusure sono attive. Ognuna dura circa 3 minuti. Quelle già fatte non si ripetono.</p>
+        <p>Se un campo manca, viene bordato di rosso e un messaggio dice che cosa fare. Se modifichi l’evento dopo il calcolo, i risultati sono vecchi: un avviso lo segnala e bisogna ricalcolare.</p>
+        <figure><img src="img/guida/calcola.jpg" width="319" height="208" loading="lazy" alt="Riquadro di conferma del calcolo con i pulsanti Avvia il calcolo e Non ora">
+          <figcaption>La conferma prima del calcolo: dice quante assegnazioni mancano e quanto tempo serve circa. Se è tutto già in memoria, lo scrive.</figcaption></figure>
+      </details>
+
+      <details id="guida-viste"><summary>5. Prima, Con l’evento e Differenza: che cosa vogliono dire</summary>
+        <p>Sono tre modi di guardare <strong>lo stesso momento</strong>.</p>
+        <dl>
+          <dt>Prima</dt>
+          <dd>Il traffico calcolato <strong>senza l’evento</strong>, con le strade come sono, nella stessa fascia oraria e nello stesso tipo di giorno. «Prima» non vuol dire «ieri» e non è un conteggio vero: è la prova di riferimento del modello.</dd>
+          <dt>Con l’evento</dt>
+          <dd>Il traffico calcolato <strong>con gli interventi attivi in quel momento</strong>. Le auto e i loro viaggi sono gli stessi di «Prima»: cambiano solo le strade.</dd>
+          <dt>Differenza</dt>
+          <dd><strong>Con l’evento meno Prima.</strong> Dice quanto cambia ogni strada. Con il segno <strong>+</strong> passano più auto, con il segno <strong>−</strong> ne passano meno.</dd>
+        </dl>
+        <p><strong>Esempio inventato, per capire:</strong></p>
+        <table>
+          <tr><th>Strada</th><th>Prima</th><th>Con l’evento</th><th>Differenza</th></tr>
+          <tr><td>Via A (chiusa)</td><td>600</td><td>0</td><td>−600</td></tr>
+          <tr><td>Via B (accanto)</td><td>500</td><td>800</td><td>+300</td></tr>
+          <tr><td>Via C (lontana)</td><td>400</td><td>420</td><td>+20: troppo poco</td></tr>
+        </table>
+        <p>I valori sono <strong>veicoli all’ora</strong> (veic/h), cioè quante auto passano su quella strada in un’ora; nella scheda della strada i due sensi sono sommati.</p>
+        <p><strong>La soglia di rumore.</strong> Il calcolo ha una piccola imprecisione: anche senza cambiare nulla di importante i numeri possono muoversi un po’. Per questo c’è una <strong>soglia</strong> (almeno 40 veic/h). Una differenza più piccola, come Via C nell’esempio, non si considera leggibile. Anche sopra la soglia non c’è certezza, soprattutto se sulla strada chiusa passavano poche auto.</p>
+
+        <h3>I colori cambiano significato</h3>
+        <p class="avviso"><strong>Attenzione:</strong> lo stesso viola vuol dire due cose diverse. In «Differenza» vuol dire <strong>più auto di prima</strong>. In «Prima» e «Con l’evento» vuol dire <strong>strada quasi piena o troppo piena</strong>. Guarda sempre la legenda.</p>
+        <p>Le tre immagini mostrano la stessa zona nello stesso momento. In tutte e tre il programma colora <strong>solo le strade che cambiano oltre la soglia o che hanno un intervento</strong>. Quindi «Prima» <strong>non</strong> mostra tutto il traffico della città: le strade grigie sottili di sfondo non vogliono dire «strada vuota».</p>
+        <figure><img src="img/guida/vista-differenza.jpg" width="848" height="760" loading="lazy" alt="Mappa in vista Differenza: in viola le strade con più auto, in verde acqua quelle con meno auto">
+          <figcaption><strong>Differenza</strong>: viola = più auto, verde acqua = meno auto. Colore scuro = oltre 150 veic/h di cambiamento.</figcaption></figure>
+        <figure><img src="img/guida/vista-prima.jpg" width="848" height="760" loading="lazy" alt="Mappa in vista Prima: le strade sono colorate secondo quanto sono piene senza l’evento">
+          <figcaption><strong>Prima</strong>: il colore dice quanto era piena la strada senza l’evento. Il rosso e l’arancio disegnati sopra indicano dove saranno gli interventi.</figcaption></figure>
+        <figure><img src="img/guida/vista-con-evento.jpg" width="848" height="760" loading="lazy" alt="Mappa in vista Con l’evento: le strade sono colorate secondo quanto sono piene con le chiusure">
+          <figcaption><strong>Con l’evento</strong>: il colore dice quanto è piena la strada con gli interventi. Confrontala con «Prima».</figcaption></figure>
+        <p><strong>Flusso e capacità.</strong> Il <em>flusso</em> è quante auto vogliono passare in un’ora. La <em>capacità</em> è quante la strada riesce a smaltirne in un’ora. Il rapporto <em>flusso/capacità</em> dice quanto è piena:</p>
+        <ul>
+          <li><strong>0,5</strong>: usata a metà;</li>
+          <li><strong>0,8–1</strong>: quasi piena, si rallenta;</li>
+          <li><strong>oltre 1</strong>: arrivano più auto di quante ne possa smaltire, cioè ingorgo secondo il modello.</li>
+        </ul>
+        <p>In «Prima» e «Con l’evento» il <strong>colore</strong> è il rapporto flusso/capacità (nel senso di marcia più carico) e lo <strong>spessore</strong> è il numero di auto. Capacità e corsie sono spesso valori standard, non misurati.</p>
+        <p>Sulle strade con un intervento il disegno rosso o arancio copre il colore del traffico: <strong>clicca la strada</strong> per leggere Prima, Con l’evento e Differenza.</p>
+        <figure><img src="img/guida/scheda-strada.jpg" width="240" height="222" loading="lazy" alt="Scheda di una strada con Prima, Con l’evento e Differenza">
+          <figcaption>La scheda di una strada. La barra colorata riprende il colore disegnato in mappa.</figcaption></figure>
+        <p>In fondo alla scheda, la riga «Punta mattina feriale, senza interventi» si riferisce <strong>sempre</strong> a quell’orario, anche se stai guardando un altro momento.</p>
+      </details>
+
+      <details><summary>6. Leggere le legende</summary>
+        <p>Le legende sono due. Sono anche <strong>filtri</strong>: un clic su una voce la nasconde (diventa sbarrata), un altro clic la rimostra. Nascondere non cambia il calcolo.</p>
+        <h3>Legenda dell’evento (in basso a destra)</h3>
+        <p>In alto riporta <strong>inizio e fine</strong> dell’evento; in basso il <strong>numero di strade</strong> e la <strong>durata</strong>. Valgono per l’evento intero, anche quando guardi un singolo momento. Se l’evento ha pause, la durata diventa «ore in tutto» e conta solo le ore con interventi. Accanto a ogni voce c’è il cartello stradale, ripetuto nell’elenco «Strade interessate» e nei riquadri che compaiono passando sulle strade.</p>
+        <ul>
+          <li><span class="campione chiusura"></span> linea <strong>rossa piena</strong>: chiusura al transito;</li>
+          <li><span class="campione divieto"></span> linea <strong>arancio</strong>: divieto di sosta con rimozione;</li>
+          <li><span class="campione restringimento"></span> linea <strong>rossa tratteggiata</strong>: restringimento.</li>
+        </ul>
+        <p>Si vedono solo le voci presenti. Rosso e arancio sono usati solo per gli interventi, non per il traffico.</p>
+        <h3>Legenda del traffico con «Differenza» (in basso a sinistra)</h3>
+        <ul>
+          <li><strong>viola scuro</strong>: oltre 150 veic/h in più;</li>
+          <li><strong>viola chiaro</strong>: da soglia a 150 in più;</li>
+          <li><strong>grigio</strong>: sotto la soglia, non leggibile (disegnato solo sulle strade con un intervento);</li>
+          <li><strong>verde acqua</strong>: da soglia a 150 in meno;</li>
+          <li><strong>verde scuro</strong>: oltre 150 in meno.</li>
+        </ul>
+        <p>La linea più spessa indica un cambiamento più grande. «Meno auto» non vuol dire per forza «meglio»: spesso la strada è diventata difficile da raggiungere.</p>
+        <h3>Legenda del traffico con «Prima» e «Con l’evento»</h3>
+        <ul>
+          <li><strong>viola scuro</strong>: flusso oltre la capacità;</li>
+          <li><strong>viola chiaro</strong>: da 0,8 a 1;</li>
+          <li><strong>verde acqua</strong>: da 0,5 a 0,8;</li>
+          <li><strong>grigio</strong>: sotto 0,5.</li>
+        </ul>
+        <p>Se scegli «Intero evento», in queste due viste non ci sono i colori della capacità: c’è un colore solo e conta lo spessore (media di auto nelle ore calcolate). Per vedere quanto sono piene le strade scegli un <strong>Momento</strong>.</p>
+        <h3>L’alone largo</h3>
+        <p>La fascia larga e trasparente è un <strong>ingorgo dovuto all’evento</strong>. Resta uguale in tutte e tre le viste, <strong>anche in «Prima»</strong>: lì indica dove l’evento creerà o peggiorerà l’ingorgo, non un ingorgo che c’era già in quel punto. Si può spegnere dalla legenda.</p>
+      </details>
+
+      <details><summary>7. Leggere il pannello Risultati</summary>
+        <p>Si legge dall’alto verso il basso.</p>
+        <figure><img src="img/guida/risultati.jpg" width="1500" height="920" loading="lazy" alt="Pagina con il pannello Risultati aperto a destra e le due legende sulla mappa">
+          <figcaption>I risultati: pannello a destra, legenda del traffico a sinistra, legenda dell’evento a destra.</figcaption></figure>
+        <h3>Evento calcolato e Momento</h3>
+        <p>L’evento è diviso in <strong>momenti</strong>: pezzi di tempo in cui orario, tipo di giorno e chiusure restano uguali. Il pannello si apre sul <strong>momento peggiore</strong>: quello in cui l’evento <strong>aggiunge</strong> più ingorgo, non per forza quello con più traffico. «Intero evento» mostra la media delle ore calcolate.</p>
+        <p>Sotto compaiono gli avvisi: leggili. «Domanda ipotizzata» vuol dire che il traffico di partenza di quell’orario è inventato per ipotesi. «Nel rumore» (solo divieto di sosta) vuol dire che il calcolo non distingue l’effetto: <strong>non</strong> vuol dire che non ci saranno disagi. «Non calcolata» vuol dire che per quel momento non c’è un risultato.</p>
+        <h3>Ingorghi dovuti all’evento</h3>
+        <ul>
+          <li><strong>Nuovi</strong>: prima la strada era sotto la capacità, con l’evento la supera.</li>
+          <li><strong>Già presenti, peggiorati</strong>: era già oltre la capacità e peggiora.</li>
+          <li><strong>flusso/capacità 0,92 → 1,29</strong> (esempio): prima quasi piena, con l’evento il 29% di auto oltre la capacità.</li>
+          <li><strong>veic/h oltre capacità</strong>: quante auto all’ora sono in più di quelle smaltibili. Tra parentesi, per i peggiorati, la parte aggiunta dall’evento.</li>
+          <li><strong>numero di corsie predefinito</strong>: le corsie non sono note, il dato è meno sicuro.</li>
+        </ul>
+        <p>Clicca una riga per vederla in mappa.</p>
+        <figure><img src="img/guida/pannello-momento.jpg" width="386" height="551" loading="lazy" alt="Scelta del momento ed elenco degli ingorghi nuovi">
+          <figcaption>Momento scelto e ingorghi.</figcaption></figure>
+        <h3>Dove va il traffico</h3>
+        <p>Per le strade chiuse o ristrette dice quante auto passavano, quante se ne sono andate («spostati») e quali strade ne ricevono di più, bivio dopo bivio: 1, poi 1.1, poi 1.1.1. La percentuale è rispetto alle auto spostate.</p>
+        <ul>
+          <li>Le percentuali <strong>non si sommano a 100</strong>: la stessa auto passa da più bivi.</li>
+          <li>Possono anche superare il 100%: sono variazioni <strong>nette</strong> di tutto il traffico della strada, non solo delle auto partite da quel tratto.</li>
+          <li><strong>Non ricostruiti</strong>: auto che, secondo i flussi netti, non si riescono a seguire in un ramo.</li>
+          <li>Se compare «traffico troppo piccolo» o «spostamento diffuso», non c’è un percorso leggibile.</li>
+          <li>Se compare «direzione non distinguibile», il risultato è di un calcolo vecchio: serve ricalcolare.</li>
+        </ul>
+        <h3>Tempo per superare la zona</h3>
+        <p>Quanto serve, nel modello, per andare dal bivio prima del tratto al punto dopo, sul percorso più breve, prima e con l’evento. Non è l’attesa in coda: il modello non calcola code e semafori. Con strade molto sopra la capacità (oltre 1,2) il valore non è affidabile. Queste due parti compaiono quando scegli un Momento.</p>
+        <figure><img src="img/guida/pannello-alternative.jpg" width="386" height="469" loading="lazy" alt="Sezioni Dove va il traffico e Tempo per superare la zona">
+          <figcaption>Dove va il traffico e tempo per superare la zona.</figcaption></figure>
+        <h3>I numeri sotto i tre pulsanti</h3>
+        <p>Compaiono quando scegli un Momento e valgono per tutta la rete, qualunque vista sia accesa.</p>
+        <ul>
+          <li><strong>Flusso sul tratto chiuso (max, prima)</strong>: quante auto passavano nel punto più trafficato tra quelli chiusi. Se è piccolo, gli effetti sono piccoli e incerti.</li>
+          <li><strong>Veicoli-km in un’ora</strong>: differenza dei chilometri percorsi da tutte le auto insieme. Esempio: 100 auto che allungano di 2 km = +200.</li>
+          <li><strong>Veicoli-ora in un’ora</strong>: differenza del tempo passato in strada da tutte le auto insieme. Esempio: 60 auto che perdono 10 minuti ciascuna = +10.</li>
+          <li><strong>Archi oltre capacità: prima → con</strong>: quanti pezzi di strada sono troppo pieni, senza e con l’evento. Un «arco» è un pezzo di strada tra due nodi, non una via intera.</li>
+          <li><strong>Veicoli senza percorso</strong>: auto che, con le chiusure, nel modello non trovano più modo di arrivare.</li>
+          <li><strong>Soglia di rumore</strong>: sotto questo valore una differenza non si legge.</li>
+        </ul>
+        <p class="avviso"><strong>Un totale negativo non vuol dire che il traffico migliora.</strong> Le auto «senza percorso» non vengono messe in strada, quindi i loro chilometri e il loro tempo non si contano. Se ce ne sono, leggi i totali con molta cautela.</p>
+        <figure><img src="img/guida/pannello-numeri.jpg" width="386" height="649" loading="lazy" alt="Pulsanti Differenza, Prima, Con l’evento, indicatori e tabella sull’intero evento">
+          <figcaption>I tre pulsanti, i numeri del momento e la tabella sull’intero evento.</figcaption></figure>
+        <h3>Sull’intero evento</h3>
+        <p>Somma i momenti calcolati, tenendo conto di quanto durano, divisi in feriale, sabato, festivo e totale. Controlla quante ore hanno la <strong>domanda ipotizzata</strong> e quante sono «non calcolate». «n.d.» vuol dire dato non disponibile.</p>
+        <h3>Vie più impattate</h3>
+        <p>Fino a 10 variazioni più grandi (<strong>+</strong> più auto, <strong>−</strong> meno auto). Per ogni via c’è il punto con la variazione maggiore; la stessa via può comparire per un aumento e per un calo. I segmenti su cui c’è un intervento sono esclusi. Un clic porta sulla via.</p>
+        <h3>Aree</h3>
+        <p>La stessa cosa per zona (circoscrizioni, oppure il livello scelto in «Opzioni mappa»). <strong>Δ veicoli-km/h</strong> è la somma delle variazioni sopra soglia: positiva se nella zona si percorrono più chilometri. <strong>km sopra soglia</strong> dice quanti chilometri di strade sono cambiati in modo leggibile.</p>
+        <figure><img src="img/guida/pannello-classifica.jpg" width="386" height="601" loading="lazy" alt="Elenco delle vie più impattate e tabella per circoscrizione, sotto i rispettivi titoli">
+          <figcaption>Vie più impattate e aree.</figcaption></figure>
+        <p><strong>Esporta come file fissi</strong> prepara una copia del risultato da usare nella versione in sola lettura.</p>
+      </details>
+
+      <details><summary>8. Consigli per non sbagliare</summary>
+        <ol>
+          <li>Controlla in mappa che il tratto scelto sia quello giusto e che i sensi di marcia tornino.</li>
+          <li>Scegli un Momento e parti da «Differenza».</li>
+          <li>Passa a «Prima» e «Con l’evento» per capire se la strada che riceve auto aveva ancora spazio.</li>
+          <li>Leggi tutti gli avvisi, compresi «ipotesi» e «Cautela».</li>
+          <li>Usa i risultati per sapere <strong>dove guardare</strong>, poi verifica sul posto e con chi conosce la zona.</li>
+        </ol>
+      </details>
+
+      <details id="guida-ordinanza"><summary>9. Dall’ordinanza alla mappa, passo per passo</summary>
+        <p>Puoi preparare l’analisi partendo da un’<strong>ordinanza sul traffico o sulla sosta</strong>. Un assistente AI la legge e scrive, oltre alla spiegazione semplice, un blocco di dati (un <strong>JSON</strong>). La pagina lo usa per compilare l’evento.</p>
+        <ol>
+          <li>In <strong>Decifra la PA</strong> prepari le istruzioni.</li>
+          <li>Le dai a un assistente AI.</li>
+          <li>Copi la sua risposta.</li>
+          <li>La incolli in <strong>Analizza strade</strong>.</li>
+          <li>Controlli, completi quello che manca e premi tu «Calcola…».</li>
+        </ol>
+        <p class="avviso">L’AI può sbagliare o saltare qualcosa. <strong>Confronta sempre il risultato con l’ordinanza.</strong> Il caricamento non salva e non avvia nessun calcolo. Serve il programma di calcolo acceso: in «sola lettura» il riquadro non c’è.</p>
+
+        <h3>Passo 1. Scegli l’ordinanza</h3>
+        <p>Apri la scheda <strong>Decifra la PA</strong>. Nel campo «Solo Ordinanze Ufficio Traffico e Mobilità» scegli l’ordinanza dall’elenco, oppure scrivi il numero o la data per cercarla: il suo indirizzo entra nel campo del link. Se non è in elenco, incolla il link del PDF, oppure apri «Non c’è un link? Incolla il testo». Poi premi <strong>Prepara le istruzioni</strong>.</p>
+        <figure><img src="img/guida/ord-scelta.jpg" width="366" height="525" loading="lazy" alt="Scheda Decifra la PA con un’ordinanza scelta nel campo di ricerca e il link compilato">
+          <figcaption>Passo 1: scelta dell’ordinanza e pulsante «Prepara le istruzioni».</figcaption></figure>
+
+        <h3>Passo 2. Dai le istruzioni all’assistente AI</h3>
+        <ul>
+          <li>Da computer scegli la chat in «Apri in» e premi <strong>Apri</strong>. Le istruzioni vengono anche copiate: se la chat non le mostra già, o le mostra tagliate, incollale.</li>
+          <li>Dal telefono usa <strong>Condividi</strong>.</li>
+          <li>In alternativa premi <strong>Copia le istruzioni</strong> e incollale dove vuoi.</li>
+        </ul>
+        <p>Le istruzioni chiedono due cose: la spiegazione in parole semplici e, solo se il documento è un’ordinanza che cambia traffico o sosta, un blocco JSON. Chiedono anche di <strong>non inventare</strong>: ciò che non è scritto deve restare vuoto. La pagina non chiama nessuna AI: il testo esce dal tuo browser solo quando lo mandi tu.</p>
+        <figure><img src="img/guida/ord-istruzioni.jpg" width="366" height="574" loading="lazy" alt="Istruzioni pronte, con i pulsanti per copiare e per aprire la chat">
+          <figcaption>Passo 2: istruzioni pronte.</figcaption></figure>
+
+        <p><strong>Se l’AI dice che non riesce ad aprire il PDF</strong>, scaricalo e allegalo alla chat. Se ti dà un JSON senza aver letto il documento, non usarlo.</p>
+
+        <h3>Passo 3. Copia la risposta</h3>
+        <p>La risposta ha la spiegazione e, in fondo, un riquadro di codice che comincia con <code>{ "formato": "ordinanza-traffico/1"</code>. Puoi copiare <strong>tutta la risposta</strong> oppure <strong>solo quel riquadro</strong>. Non serve capire il suo contenuto. (La chat è di un altro servizio: qui non c’è la sua schermata.)</p>
+
+        <h3>Passo 4. Carica in «Analizza strade»</h3>
+        <ol>
+          <li>Apri <strong>Analizza strade</strong>, sezione <strong>① Evento</strong>.</li>
+          <li>Apri <strong>Carica da ordinanza (JSON)</strong>.</li>
+          <li>Incolla la risposta nel riquadro, oppure con <strong>Scegli file</strong> prendi un file <code>.json</code> o <code>.txt</code> dove l’hai salvata.</li>
+          <li>Premi <strong>Carica</strong>.</li>
+        </ol>
+        <p>Il caricamento crea un <strong>evento nuovo</strong>. Se in quello aperto ci sono interventi, voci da completare o un tratto in preparazione, la pagina chiede conferma: le modifiche non salvate si perdono. Limiti: 200.000 caratteri e 100 interventi.</p>
+        <figure><img src="img/guida/ord-carica.jpg" width="366" height="306" loading="lazy" alt="Riquadro Carica da ordinanza con la risposta incollata, la scelta del file e il pulsante Carica">
+          <figcaption>Passo 4: la risposta incollata nel riquadro.</figcaption></figure>
+
+        <h3>Passo 5. Leggi l’esito</h3>
+        <p>La pagina compila nome e causa e divide le voci in due gruppi:</p>
+        <ul>
+          <li><strong>Pronte</strong>: sono già nell’elenco «Inseriti» e disegnate in mappa, con civici e posti auto come per le scelte fatte a mano. Il senso di marcia è sempre «entrambi i sensi».</li>
+          <li><strong>Da completare</strong>: manca qualcosa, o una strada non si riconosce con certezza. Il programma <strong>non tira a indovinare</strong> e scrive il motivo.</li>
+        </ul>
+        <p>In alto a ogni caricamento resta l’avviso «Compilato da un assistente AI». <strong>Conta le voci</strong>: devono corrispondere a ciò che dispone l’ordinanza. Se l’AI ne ha saltata una, la pagina non può saperlo.</p>
+        <figure><img src="img/guida/ord-esito.jpg" width="1500" height="920" loading="lazy" alt="Pagina dopo il caricamento: un divieto di sosta in mappa e tre voci da completare a sinistra">
+          <figcaption>Passo 5: un esempio vero (O.D. 2239): una voce pronta, tre da completare.</figcaption></figure>
+
+        <p>Se sulla riga di un intervento pronto c’è un avviso con il segno ⚠, <strong>controlla il tratto in mappa</strong>:</p>
+        <ul>
+          <li><strong>«incrocio approssimato»</strong>: in rete le due strade non si toccano; è stato usato il punto più vicino, entro 60 metri.</li>
+          <li><strong>«l’incrocio ha più punti…»</strong>: i percorsi possibili erano più di uno ed è stato scelto il più breve, che potrebbe non essere quello giusto.</li>
+        </ul>
+        <p>L’avviso sparisce se modifichi l’intervento: controllalo prima.</p>
+
+        <h3>Passo 6. Le voci «Da completare»</h3>
+        <p>Ogni voce mostra tipo, via, il luogo <strong>come è scritto nell’ordinanza</strong> e uno o più motivi.</p>
+        <figure><img src="img/guida/ord-sospesi.jpg" width="366" height="1232" loading="lazy" alt="Elenco Da completare con tre voci, ciascuna con il motivo e i pulsanti Completa e Scarta">
+          <figcaption>Passo 6: i motivi, voce per voce.</figcaption></figure>
+
+        <h3>Che cosa vuol dire ogni motivo, e che cosa fare</h3>
+        <ul>
+          <li><strong>«il luogo non è descritto con due vie»</strong>: l’ordinanza usa civici («da civ. 151 a civ. 147») o «in prossimità di…». Il caricamento <strong>non</strong> traduce da solo i civici in tratti. Premi <strong>Completa</strong>, scegli la modalità <strong>Civici</strong> e scrivi i due numeri che leggi nel luogo dell’ordinanza. Con «in prossimità di…» scegli tu il tratto in mappa.</li>
+          <li><strong>«forse manca un pezzo»</strong>: ci sono tratti senza nome, attaccati alla via, con i suoi civici. Sono tratteggiati e non compresi. Controlla prima che facciano parte dell’ordinanza. Poi aggiungi la voce, premi <strong>Duplica</strong> sull’intervento inserito (conserva tipo e date), passa a <strong>Punto</strong> e usa «Scegli con un clic» sul tratteggio, un segmento per volta. Se compare un elenco che contiene ancora il tratto di partenza, prima di aggiungere toglilo o spegnilo, per non inserirlo due volte. Vicino a un incrocio il clic può prendere la strada accanto: controlla in mappa. Nei restringimenti ricontrolla la percentuale.</li>
+          <li><strong>«… non trovata: forse …»</strong>: il nome è scritto in modo diverso dalla mappa (per esempio «Donizzetti» e «Donizetti», oppure manca il nome di battesimo: «Piazza Verdi»). Il suggerimento <strong>non viene applicato</strong>: se è giusto, cercalo tu con «Cosa chiudi?».</li>
+          <li><strong>«… può essere più di una via»</strong>: sono elencate le possibilità; scegli quella giusta.</li>
+          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non si può scegliere, la voce si può solo scartare: quell’intervento resta fuori dal calcolo.</li>
+          <li><strong>«… non si incontra con …»</strong>, <strong>«… in più punti distanti»</strong>, <strong>«i due incroci non risultano collegati»</strong>: la mappa non permette di ricavare il tratto. Guarda dove sono le strade e scegli in mappa.</li>
+          <li><strong>«indica pezzi distanti, forse vie diverse»</strong>: lo stesso nome compare in zone lontane. Scegli in mappa il pezzo giusto.</li>
+          <li><strong>«date e orari non indicati»</strong> o <strong>«date o orari mancanti o non validi: …»</strong>: l’ordinanza non li scrive (per esempio «dalla data di inizio lavori che la ditta comunicherà»). Inseriscili solo se li conosci da una fonte sicura.</li>
+          <li><strong>«periodo non valido: …»</strong>: le date non tornano (per esempio la fine viene prima dell’inizio).</li>
+          <li><strong>«restringimento: indicare capacità residua o velocità massima»</strong>: l’ordinanza chiude mezza carreggiata ma non dice quanto traffico può ancora passare. È una tua <strong>ipotesi</strong>. La capacità va da 10 a 90%, la velocità da 5 a 130 km/h.</li>
+          <li><strong>«tipo di intervento mancante o ignoto»</strong>, <strong>«manca il nome della via»</strong>, <strong>«voce non leggibile»</strong>: il JSON è incompleto. Controlla l’ordinanza.</li>
+        </ul>
+
+        <h3>Passo 7. «Completa»: quando la strada va scelta</h3>
+        <ol>
+          <li>Premi <strong>Completa</strong>. Si apre l’editore con tipo e orari già presenti. In alto si legge il luogo scritto nell’ordinanza.</li>
+          <li>Se la via è stata riconosciuta, è disegnata <strong>tutta</strong> in mappa come guida. Non è ancora scelta.</li>
+          <li>Scegli il tratto. Quando la via è disegnata come guida il pannello passa da solo a «Tratto» (se non sei in «Civici»): da lì premi <strong>Clic A e B in mappa</strong>. Se resti in un’altra modalità, passa a «Tratto». Vanno bene anche la ricerca per via, «Punto» oppure <strong>«Civici»</strong> se l’ordinanza scrive i numeri (la via riconosciuta è già compilata). Se in quel luogo la rete è spezzata, «A e B» può non riuscire: scegli i pezzi uno alla volta, oppure scarta la voce.</li>
+          <li>Premi <strong>Aggiungi intervento</strong>: la voce esce da «Da completare».</li>
+        </ol>
+        <p>La voce esce dall’elenco <strong>solo</strong> con «Aggiungi intervento» (o «Scarta»). Se premi «Svuota», modifichi un altro intervento o usi «Strade vicine», resta lì. Se ti servono più pezzi per la stessa voce, aggiungi il primo e poi gli altri con «Duplica».</p>
+        <figure><img src="img/guida/ord-completa-via.jpg" width="1500" height="920" loading="lazy" alt="Completa su Piazza Verdi: il pannello è su Tratto con il pulsante Clic A e B in mappa; la via è disegnata in blu come guida e il tratto è ancora da scegliere">
+          <figcaption>Passo 7: il pannello è su «Tratto»; la via fa da guida (in blu), «Nessun tratto scelto».</figcaption></figure>
+
+        <h3>Passo 8. «Completa»: quando mancano percentuale o date</h3>
+        <p>Se il tratto è stato trovato è già selezionato, con i punti A e B. Compila solo i campi vuoti. Nell’esempio (O.D. 2133) mancano la <strong>capacità che resta</strong> e il <strong>giorno di inizio</strong>.</p>
+        <ul>
+          <li>Il campo della capacità resta <strong>vuoto</strong> apposta. Sotto c’è una proposta basata sul numero di corsie: è un’ipotesi, non un dato dell’ordinanza. Scrivi il valore solo se ti convince.</li>
+          <li>Nei periodi ripetuti, <strong>00:00 in «dalle ore» e in «alle ore»</strong> vuol dire <strong>tutto il giorno</strong>.</li>
+          <li>Per i periodi senza interruzioni, le «ore 24:00» di un giorno sono le 00:00 del giorno dopo.</li>
+        </ul>
+        <figure><img src="img/guida/ord-completa-date.jpg" width="366" height="1383" loading="lazy" alt="Editore compilato dall’ordinanza con la capacità e il giorno di inizio ancora vuoti">
+          <figcaption>Passo 8: i campi vuoti sono quelli che l’ordinanza non scrive.</figcaption></figure>
+
+        <p><strong>Scarta</strong> toglie una voce, dopo conferma. Usalo quando non riguarda il traffico delle auto o la strada non è nella rete. Ricorda che quello che scarti <strong>non entra nel calcolo</strong>.</p>
+
+        <h3>Passo 9. Leggi le «Note dall’ordinanza»</h3>
+        <p>Sotto l’elenco degli interventi ci sono le cose che non entrano nei campi: deroghe, divieti per i pedoni, sensi di marcia, rinvii ad altre ordinanze, dati dubbi o mancanti. <strong>Non cambiano il calcolo.</strong> Leggile: possono contenere condizioni importanti.</p>
+        <figure><img src="img/guida/ord-note.jpg" width="366" height="310" loading="lazy" alt="Elenco delle note ricavate dall’ordinanza">
+          <figcaption>Passo 9: le note.</figcaption></figure>
+
+        <h3>Passo 10. Calcola</h3>
+        <p>Finché resta una voce in «Da completare», <strong>«Calcola…» è bloccato</strong>: l’elenco si colora di rosso. Quando è vuoto, il calcolo funziona come sempre (sezione 4). Con <strong>Salva</strong> restano memorizzate anche le voci in sospeso e le note: puoi finire più tardi.</p>
+        <figure><img src="img/guida/ord-blocco.jpg" width="1500" height="920" loading="lazy" alt="Messaggio Manca qualcosa e elenco Da completare evidenziato in rosso">
+          <figcaption>Passo 10: il calcolo è bloccato finché ci sono voci in sospeso.</figcaption></figure>
+
+        <h3>Se il caricamento non va</h3>
+        <ul>
+          <li><strong>«Non trovo il JSON dell’ordinanza»</strong>: hai copiato solo la spiegazione. Copia anche il riquadro finale. Se non c’è, chiedi all’AI: «rimanda il blocco JSON».</li>
+          <li><strong>«Il blocco JSON non si legge»</strong>: il testo è rovinato (virgolette cambiate, commenti, parti mancanti). Chiedi all’AI di rimandarlo senza commenti e usa il pulsante di copia del riquadro.</li>
+          <li><strong>«C’è più di un blocco JSON»</strong>: lascia solo quello dell’ordinanza che ti interessa.</li>
+          <li><strong>«Il testo è troppo lungo»</strong>: incolla solo la risposta con il blocco.</li>
+        </ul>
+        <p>Quando il caricamento dà un errore, l’evento aperto resta com’era.</p>
+      </details>
+
+      <details id="guida-condividi"><summary>10. Condividere, installare l’app, privacy</summary>
+        <h3>Condividi quello che vedi</h3>
+        <p>Il pulsante «Condividi», fra gli strumenti della mappa, crea un link alla pagina di PalermoHub. Chi lo apre ritrova mappa, sfondo e tema, evento e momento scelti, filtri, pannelli aperti e la scheda della strada. Le sue preferenze salvate restano com’erano.</p>
+        <ul>
+          <li>Non viaggiano la tua posizione, il testo di «Decifra la PA» e le impostazioni di stampa.</li>
+          <li>Un evento salvato solo sul tuo computer <strong>non si riapre</strong> dal link: l’app te lo dice.</li>
+          <li>Se il browser non permette di condividere o copiare, compare il link da copiare a mano.</li>
+        </ul>
+        <h3>Installare l’app sul telefono</h3>
+        <p>Dopo qualche secondo compare l’invito «Installa» / «Non ora»; lo ritrovi anche in «Menu → Installa app». Se stai guardando il simulatore dentro un altro sito, si apre una scheda nuova: lì tocca di nuovo «Installa». Su iPhone si usa «Condividi → Aggiungi alla schermata Home». L’app ha bisogno della rete.</p>
+        <h3>Privacy</h3>
+        <p>Le statistiche di visita partono solo se le accetti. L’informativa e «Preferenze cookie» sono nella scheda «Privacy» di questa finestra.</p>
+      </details>
+    </section>
+    <section id="info-fonti" aria-label="Fonti dei dati"><div id="corpo-fonti"></div></section>
+    <section id="info-metodo" aria-label="Metodo e limiti" hidden><ul id="limiti"></ul></section>
+    <section id="info-credits" aria-label="Credits" hidden>
+      <ul>
+        <li><strong>OpenDataSicilia</strong><div><a href="https://opendatasicilia.it/" target="_blank" rel="noopener">opendatasicilia.it</a></div></li>
+        <li><strong>Sviluppo</strong><div>Web app progettata e sviluppata da <a href="https://www.linkedin.com/in/gbvitrano/" title="Profilo LinkedIn di @gbvitrano" target="_blank" rel="noopener">@gbvitrano</a> in collaborazione con <a href="https://www.anthropic.com/claude" title="Claude, l’assistente AI di Anthropic" target="_blank" rel="noopener">Claude AI (Anthropic)</a>, che ha affiancato le scelte architetturali, l’ottimizzazione del codice e lo sviluppo delle funzionalità di visualizzazione geospaziale.</div></li>
+        <li><strong>Dati</strong><div>© contributori OpenStreetMap; ISTAT; Comune di Palermo. Licenze e uso di ogni dato nella scheda «Fonti dei dati».</div></li>
+        <li><strong>Mappa di sfondo</strong><div>© CARTO, dati © contributori OpenStreetMap.</div></li>
+        <li><strong>Software</strong><div>MapLibre GL JS (disegno della mappa) e AequilibraE (assegnazione del traffico).</div></li>
+        <li><strong>Cos'è AequilibraE</strong>
+          <div><a href="https://www.aequilibrae.com" target="_blank" rel="noopener">AequilibraE</a> è un pacchetto Python per la modellazione dei trasporti. Il menu del suo sito mostra i moduli: manipolazione della rete, distribuzione, calcolo dei percorsi, assegnazione del traffico, trasporto pubblico e scelta del percorso. C'è anche un plugin per QGIS.</div>
+          <div class="tenue">In questo simulatore è usato per l'assegnazione del traffico.</div></li>
+        <li><strong>Decifra la PA</strong><div>Istruzioni adattate da «Decifra la PA» dell’app <a href="https://github.com/aborruso/in_due_tocchi" target="_blank" rel="noopener">in due tocchi</a> di <a href="https://github.com/aborruso" target="_blank" rel="noopener">Andrea Borruso</a> (licenza MIT).</div></li>
+        <li><strong>Grafica</strong><div>Interventi, segnaposto, popup e legende riprendono lo stile del progetto palermohub/capodanno_2026.</div></li>
+      </ul>
+    </section>
+    </div>
+    <button type="button" id="info-cima" aria-label="Porta in cima" title="Porta in cima" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+  </dialog>
+
+  <dialog id="copia-link" aria-labelledby="copia-link-titolo">
+    <h2 id="copia-link-titolo">Copia il link</h2>
+    <p class="tenue">Il browser non permette la copia automatica: tieni premuto sul testo selezionato, oppure premi Ctrl+C.</p>
+    <input id="copia-link-testo" type="text" readonly aria-label="Link da condividere">
+    <form method="dialog"><button class="primario">Chiudi</button></form>
+  </dialog>
+
+  <dialog id="galleria" aria-label="Galleria delle schermate">
+    <header><span id="galleria-conta" aria-live="polite"></span><form method="dialog"><button>Chiudi</button></form></header>
+    <div id="galleria-scena">
+      <button type="button" id="galleria-prima" aria-label="Immagine precedente">‹</button>
+      <div id="galleria-riquadro"><img id="galleria-immagine" alt=""></div>
+      <button type="button" id="galleria-dopo" aria-label="Immagine successiva">›</button>
+    </div>
+    <p id="galleria-testo"></p>
+  </dialog>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="js/parti.js"></script>
+  <script src="js/posti.js"></script>
+  <script src="js/rete-stile.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/barre.js"></script>
+  <script src="js/pannelli.js"></script>
+  <script src="js/mappa.js"></script>
+  <script src="js/basi.js"></script>
+  <script src="js/strumenti.js"></script>
+  <script src="js/sensi.js"></script>
+  <script src="js/civici.js"></script>
+  <script src="js/interventi-mappa.js"></script>
+  <script src="js/ricerca.js"></script>
+  <script src="js/cerca.js"></script>
+  <script src="js/campi.js"></script>
+  <script src="js/elenco-vie.js"></script>
+  <script src="js/scelta.js"></script>
+  <script src="js/civici-tratto.js"></script>
+  <script src="js/evento.js"></script>
+  <script src="js/importa.js"></script>
+  <script src="js/risultati.js"></script>
+  <script src="js/vicine.js"></script>
+  <script src="js/overlay.js"></script>
+  <script src="js/cerca-ui.js"></script>
+  <script src="js/telefono.js"></script>
+  <script src="js/stato-link.js"></script>
+  <script src="js/condividi.js"></script>
+  <script src="js/consenso.js"></script>
+  <script src="js/installa.js"></script>
+  <script src="js/guida.js"></script>
+  <script>
+    // la mappa parte anche se uno dei due avvisi non riesce
+    [avviaConsenso, avviaInstallazione].forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+    avvia();
+  </script>
+</body>
+</html>

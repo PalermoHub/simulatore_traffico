@@ -1,0 +1,35 @@
+# Aggiorna data/ordinanze.json, l'elenco usato dal tab «Decifra la PA».
+# La prima esecuzione a mano serve anche a verificare che il sito del Comune risponda ai server di GitHub.
+# GitHub può ritardare gli avvii programmati e, nei repository pubblici fermi da 60 giorni, sospenderli.
+name: Elenco delle ordinanze
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ordinanze
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prove
+        run: python3 -m unittest discover -s tests -p 'test_ordinanze.py'
+      - name: Raccolta
+        run: python3 scripts/ordinanze.py
+      - name: Salva solo se è cambiato
+        run: |
+          if [ -n "$(git status --porcelain data/ordinanze.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/ordinanze.json
+            git commit -m "Aggiorna l'elenco delle ordinanze"
+            git push
+          fi

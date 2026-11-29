@@ -1,0 +1,17 @@
+{
+  "name": "Eventi e traffico a Palermo",
+  "short_name": "Traffico Palermo",
+  "description": "Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Prototipo con modello non calibrato.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff9900",
+  "icons": [
+    { "src": "img/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,134 @@
+// Cosa finisce sulla carta oltre alla mappa: legende, orari, strade interdette e segnaposto.
+// I dati vengono dallo stato della pagina (globali degli script classici), non dal DOM delle legende.
+// Niente document né globali a livello di modulo: righeStrade si prova con node.
+export const AVVERTENZA = 'Stime da modello non calibrato. Non sono una previsione del traffico.';
+const TITOLO_RISERVA = 'Eventi e traffico a Palermo';
+const TIPI_BREVI = { chiusura_transito: 'Chiusura', divieto_sosta_rimozione: 'Divieto di sosta', restringimento: 'Restringimento' };
+const NOMI_VISTA = { delta: 'Differenza', base: 'Prima', dopo: 'Con l’evento' };
+
+const altreStrade = (n) => (n === 1 ? '… e 1 altra strada non in elenco' : `… e altre ${n} strade non in elenco`);
+
+// Le voci del riquadro «Strade interessate»: nome e dettagli di ogni via, finché ci stanno in `maxVoci`.
+export function righeStrade(strade, maxVoci) {
+  const voci = [];
+  for (let k = 0; k < strade.length; k++) {
+    const s = strade[k];
+    const righe = [{ testo: s.nome, forte: true }, ...[s.dettaglio, ...(s.altri ?? [])].map((testo) => ({ testo, nota: true }))];
+    const dopo = strade.length - k - 1;
+    if (voci.length + righe.length + (dopo ? 1 : 0) > maxVoci) {
+      voci.push({ testo: altreStrade(strade.length - k), nota: true });
+      break;
+    }
+    voci.push(...righe);
+  }
+  return voci;
+}
+
+// Simboli disegnati su canvas: gli stessi segni della mappa, validi sul poster e sul foglio.
+function tela(disegna) {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+  disegna(c.getContext('2d'));
+  return { tipo: 'immagine', img: c };
+}
+const linea = (colore, { tratteggio = [], spessore = 14, alone = false } = {}) => tela((g) => {
+  const tratto = (w, a) => {
+    g.globalAlpha = a; g.strokeStyle = colore; g.lineWidth = w; g.lineCap = tratteggio.length ? 'butt' : 'round';
+    g.beginPath(); g.moveTo(8, 32); g.lineTo(56, 32); g.stroke();
+  };
+  if (alone) tratto(34, 0.3);
+  g.setLineDash(tratteggio);
+  tratto(spessore, 1);
+});
+
+export function disegnaSegnaposto(g, x, y, r, emoji) {
+  g.save();
+  g.fillStyle = '#B8202C'; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
+  g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${r * 1.15}px sans-serif`;
+  g.fillText(emoji, x, y + r * 0.08);
+  g.restore();
+}
+
+function simboloTipo(tipo) {
+  if (tipo === 'divieto_sosta_rimozione') return linea('#ff9900', { alone: true });
+  return linea('#E63946', tipo === 'restringimento' ? { tratteggio: [14, 8], alone: true } : { alone: true });
+}
+
+function dettaglioVia(via) {
+  return [...via.tratti.values()].map((t) => `${[...t.tipi].map((x) => TIPI_BREVI[x]).join(' + ')} · ${t.misura}`);
+}
+
+function riquadroTraffico() {
+  const soglia = App.mostrato.soglia;
+  const intero = $('fetta').value === '';
+  const voci = classiTraffico(soglia, intero).filter(([k]) => !trafficoNascosto.has(k)).map(([, colore, testo]) => ({
+    testo, colore, simbolo: linea(colore),
+  }));
+  if (!trafficoNascosto.has('ingorgo')) voci.push({ testo: 'ingorgo dovuto all’evento (alone largo)', colore: `${COL.piuForte}66`, simbolo: linea(COL.piuForte, { alone: true, spessore: 8 }) });
+  return { titolo: vista === 'delta' ? 'Traffico: differenza' : `Traffico: ${NOMI_VISTA[vista].toLowerCase()}`, voci };
+}
+
+export function contenutiStampa() {
+  const risultato = App.modo === 'risultato' ? App.risultato : null;
+  const ev = App.modo === 'evento' ? evento : risultato && risultato.evento;
+  const tutti = ev ? interventiMostrati() : [];
+  const mostrati = tutti.filter((iv) => !tipiNascosti.has(iv.tipo));
+  const punti = (ev && ev.punti) || [];
+
+  let sottotitolo = '';
+  if (risultato) {
+    const momento = ($('fetta').selectedOptions[0]?.textContent ?? '').replace(' · momento peggiore', '');
+    sottotitolo = `${momento} · vista: ${NOMI_VISTA[vista]}`;
+  } else if (ev && ev.interventi.length) sottotitolo = `Strade interdette · ${ev.causa}`;
+
+  // inizio, fine e durata riguardano l'evento intero e si stampano sempre
+  const r = ev ? riepilogo(eventoIntero()) : null;
+  const quando = r ? { titolo: 'Quando', info: {
+    inizio: r.inizio, fine: r.fine, durata: `${decimale(r.ore)}H`, durataNome: r.continuo ? 'durata' : 'ore in tutto',
+    strade: new Set(eventoIntero().map((iv) => iv.via)).size,
+    nota: [r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: l’elenco riporta le vie, non i singoli orari.' : ''].filter(Boolean).join(' '),
+  }, voci: [
+    { testo: `Inizio: ${r.inizio}` }, { testo: `Fine: ${r.fine}` },
+    { testo: `Durata: ${decimale(r.ore)} ore${r.continuo ? '' : ' in tutto'}` },
+    ...(r.continuo ? [] : [{ testo: 'Non continuativo', nota: true }]),
+    ...(r.diversi ? [{ testo: 'Orari diversi tra le strade', nota: true }] : []),
+  ] } : null;
+
+  const legende = [];
+  const tipi = Object.keys(TIPI_BREVI).filter((t) => mostrati.some((iv) => iv.tipo === t));
+  const vociEvento = [
+    ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
+    ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
+  ];
+  if (vociEvento.length) legende.push({ titolo: 'Evento', voci: vociEvento });
+  if (risultato && App.mostrato) legende.push(riquadroTraffico());
+
+  const oggetto = ((ev && eventoIntero()[0]) || {}).via;
+  const strade = raggruppaVie(mostrati, oggetto).map((v) => {
+    const [dettaglio, ...altri] = dettaglioVia(v);
+    const tratti = [...v.tratti.values()].map((t) => ({ tipi: [...t.tipi], nomi: [...t.tipi].map((x) => TIPI[x]), misura: t.misura }));
+    return { nome: v.nome, dettaglio, ...(altri.length ? { altri } : {}), tratti };
+  });
+
+  return {
+    titolo: (ev && ev.nome && ev.nome.trim()) || TITOLO_RISERVA,
+    sottotitolo, quando, legende, strade,
+    segnaposto: punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
+  };
+}
+
+// Rettangolo [ovest, sud, est, nord] attorno alle strade da stampare; null se non ce ne sono.
+// `conTraffico` aggiunge i tratti con una variazione leggibile e gli ingorghi del momento mostrato.
+export function areaStrade(conTraffico = false) {
+  const indici = new Set(interventiMostrati().filter((iv) => !tipiNascosti.has(iv.tipo))
+    .flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))).filter((i) => i !== undefined));
+  if (conTraffico && App.modo === 'risultato' && App.mostrato) {
+    const soglia = App.mostrato.soglia;
+    Object.entries(App.mostrato.archi).forEach(([i, [prima, dopo]]) => { if (Math.abs(dopo - prima) >= soglia) indici.add(Number(i)); });
+    (App.mostrato.ingorghi ?? []).forEach((g) => g.archi.forEach((i) => indici.add(i)));
+  }
+  const punti = [...indici].flatMap((i) => App.rete.features[i].geometry.coordinates);
+  if (!punti.length) return null;
+  return punti.reduce(([o, s, e, n], [x, y]) => [Math.min(o, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [180, 90, -180, -90]);
+}

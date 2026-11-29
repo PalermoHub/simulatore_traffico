@@ -1,0 +1,353 @@
+'use strict';
+/* Interventi in mappa e tooltip. Legge l'evento, non i risultati: funziona prima del calcolo e in sola lettura. */
+/* Grafica ripresa dalla mappa «Chiusure stradali Capodanno 2026»: linea piena con alone. */
+const ROSSO = '#E63946', ARANCIO = '#ff9900';
+const LIVELLI_INTERVENTI = ['int-chiusura', 'int-restringimento', 'int-divieto'];
+let suggerimento = null;
+const tipiNascosti = new Set();
+let arcoSuggerito = null;
+
+/* Secondo App.modo: l'evento in programmazione, oppure quello calcolato (nel momento scelto). */
+function interventiMostrati() {
+  if (App.modo === 'evento') return evento.interventi;
+  const r = App.risultato;
+  if (!r) return [];
+  const f = $('fetta').value === '' ? null : r.fette[Number($('fetta').value)];
+  return r.evento.interventi.filter((iv) => !f || f.attivi.includes(iv.id));
+}
+
+/* ---------- luoghi dell'evento: solo segnaposto, non entrano nel calcolo ---------- */
+const ICONE_PUNTO = { palco: '🎤', set: '🎬', festa: '🎉', ritrovo: '🚩', altro: '📍' };
+let marcatoriPunti = [];
+
+const titoloPunto = (p) => (p.nome ? `${p.tipo}: ${p.nome}` : p.tipo);
+
+function disegnaPunti() {
+  marcatoriPunti.forEach((m) => m.remove());
+  const inModifica = App.modo === 'evento';
+  // gli eventi salvati prima di questa funzione non hanno «punti»
+  const punti = (inModifica ? evento.punti : App.risultato && App.risultato.evento.punti) || [];
+  marcatoriPunti = punti.map((p) => {
+    const e = nuovo('div', ICONE_PUNTO[p.tipo], 'punto-evento');
+    e.title = `${titoloPunto(p)} (segnaposto, non genera traffico)`;
+    const scheda_ = nuovo('div', undefined, 'popup');
+    scheda_.append(nuovo('strong', p.nome || p.tipo), nuovo('div', `${ICONE_PUNTO[p.tipo]} ${p.tipo} dell’evento`, 'stato-luogo'),
+      nuovo('div', 'Segnaposto: non genera traffico.'));
+    const m = new maplibregl.Marker({ element: e, draggable: inModifica }).setLngLat([p.lon, p.lat])
+      .setPopup(new maplibregl.Popup({ offset: 20 }).setDOMContent(scheda_)).addTo(App.mappa);
+    m.on('dragend', () => {
+      const { lng, lat } = m.getLngLat();
+      Object.assign(p, { lon: lng, lat });
+      modificato();
+    });
+    return m;
+  });
+}
+
+/* Lunghezza ed estremi dei civici di un tratto (o di una voce di «Strade vicine»). */
+const misura = (v) => `${numero(v.lunghezza_m)} m · ${v.civici || 'civici non disponibili'}`;
+
+/* I posti si dicono per chiusure e divieti: un restringimento non li tocca. */
+const contaPosti = (iv) => iv.tipo === 'chiusura_transito' || iv.tipo === 'divieto_sosta_rimozione';
+
+/* Cartello stradale dell'intervento: solo disegno (in CSS), il nome del tipo è sempre scritto accanto. */
+const segnale = (tipo) => {
+  const e = nuovo('b', undefined, `segnale ${tipo}`);
+  e.setAttribute('aria-hidden', 'true');
+  return e;
+};
+
+/* Un periodo come coppie di istanti, con le stesse regole di nucleo.intervalli. Le date sono lette
+   come UTC solo per contare le ore senza i salti dell'ora legale. */
+function intervalliDi(p) {
+  const istante = (s) => Date.parse(`${s}Z`);
+  if (p.tipo === 'continuo') return [[istante(p.inizio), istante(p.fine)]];
+  const out = [];
+  const [dalle, alle] = [p.dalle, p.alle].map((x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)));
+  const fine = alle <= dalle ? alle + 24 * 60 : alle;  // 00:00–00:00 = giornata intera
+  for (let g = istante(`${p.dal}T00:00`); g <= istante(`${p.al}T00:00`); g += 864e5) {
+    if (p.giorni.includes((new Date(g).getUTCDay() + 6) % 7)) out.push([g + dalle * 6e4, g + fine * 6e4]);
+  }
+  return out;
+}
+
+/* Inizio, fine e ore effettive dell'evento (le sovrapposizioni contano una volta); null senza periodi. */
+function riepilogo(interventi) {
+  const unione = [];
+  interventi.flatMap((iv) => iv.periodi.flatMap(intervalliDi)).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => {
+    const ultimo = unione[unione.length - 1];
+    if (ultimo && a <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], b); else unione.push([a, b]);
+  });
+  if (!unione.length) return null;
+  const quando = (t) => {
+    const s = new Date(t).toISOString();
+    return `${s.slice(0, 10).split('-').reverse().join('/')} ore ${s.slice(11, 16)}`;
+  };
+  return { inizio: quando(unione[0][0]), fine: quando(unione[unione.length - 1][1]),
+    ore: unione.reduce((s, [a, b]) => s + (b - a), 0) / 36e5, continuo: unione.length === 1,
+    diversi: new Set(interventi.map((iv) => JSON.stringify(iv.periodi))).size > 1 };
+}
+
+/* Riquadro informazioni in cima alla legenda: riguarda l'evento intero, non il momento o i filtri. */
+function disegnaInformazioni(interventi) {
+  const r = riepilogo(interventi);
+  $('info-quando').hidden = !r;
+  $('info-durata-box').hidden = !r;
+  const vie = new Set(interventi.map((iv) => iv.via)).size;
+  $('info-strade').textContent = vie;
+  $('info-strade-nome').textContent = vie === 1 ? 'strada' : 'strade';
+  if (!r) { $('info-nota').textContent = ''; return; }
+  $('info-inizio').textContent = r.inizio;
+  $('info-fine').textContent = r.fine;
+  $('info-durata').textContent = `${decimale(r.ore)}H`;
+  $('info-durata-nome').textContent = r.continuo ? 'durata' : 'ore in tutto';
+  $('info-nota').textContent = [r.continuo ? '' : 'Non continuativo.',
+    r.diversi ? 'Orari diversi tra le strade: passa sopra una strada per il suo.' : ''].filter(Boolean).join(' ');
+}
+
+/* Gli interventi dell'evento mostrato, senza i filtri del momento e della legenda. */
+function eventoIntero() {
+  const e = App.modo === 'evento' ? evento : App.risultato && App.risultato.evento;
+  return e ? e.interventi : [];
+}
+
+function tipiConSegnale(tipi) {
+  const blocco = nuovo('span');
+  blocco.append(...tipi.map((t) => {
+    const riga = nuovo('span', undefined, 'tipo');
+    riga.append(segnale(t), TIPI[t]);
+    return riga;
+  }));
+  return blocco;
+}
+
+/* La linea in mappa di una voce di tratto: la sola parte scelta, nel verso in cui è disegnato l'arco. */
+const lineaVoce = (voce) => ({ type: 'LineString',
+  coordinates: geometriaParte(App.rete.features[App.perArco.get(voce.arco_id)].geometry.coordinates, { ...voce, verso: 1 }) });
+
+/* Le vie con un intervento, ciascuna coi suoi tratti: la usano l'elenco in mappa e la stampa.
+   In cima la via `oggetto`, quella dell'evento, poi le altre in ordine alfabetico. */
+function raggruppaVie(interventi, oggetto) {
+  const vie = new Map();
+  interventi.forEach((iv) => {
+    const v = vie.get(iv.via) || { tipi: new Set(), archi: [], parti: [], tratti: new Map(), posti: [] };
+    v.tipi.add(iv.tipo);
+    if (contaPosti(iv)) v.posti.push(iv.posti);
+    // lo stesso tratto con più interventi si misura una volta sola; tratti diversi non si sommano
+    const chiave = chiaveRiga({ archi: iv.tratto });
+    const t = v.tratti.get(chiave) || { tipi: new Set(), misura: misura(iv) };
+    t.tipi.add(iv.tipo);
+    v.tratti.set(chiave, t);
+    // `archi` serve a inquadrare, `parti` a evidenziare solo quanto è interessato
+    const note = iv.tratto.filter((a) => App.perArco.has(a.arco_id));
+    v.archi.push(...note.map((a) => App.perArco.get(a.arco_id)));
+    v.parti.push(...note);
+    vie.set(iv.via, v);
+  });
+  const ordine = (a, b) => (b.nome === oggetto) - (a.nome === oggetto) || a.nome.localeCompare(b.nome, 'it');
+  return [...vie].map(([nome, v]) => ({ nome, ...v })).sort(ordine);
+}
+
+/* Elenco delle vie con un intervento, una riga per via; il bordo ripete i colori in mappa.
+   In cima la via oggetto dell'evento, cioè quella del primo intervento inserito: si legge dall'evento
+   intero, così filtri della legenda e momento scelto non la fanno cambiare. */
+function disegnaElenco(interventi) {
+  const vie = raggruppaVie(interventi, (eventoIntero()[0] || {}).via);
+  $('elenco-strade').hidden = !vie.length;
+  $('conta-strade').textContent = vie.length;
+  $('lista-strade').replaceChildren(...vie.map((v) => {
+    const li = nuovo('li');
+    const b = nuovo('button');
+    b.type = 'button';
+    b.className = [...v.tipi].join(' ');
+    b.append(nuovo('strong', v.nome), ...[...v.tratti.values()].flatMap((t) => [
+      tipiConSegnale([...t.tipi]), nuovo('span', t.misura, 'misura')]));
+    if (v.posti.length) b.append(nuovo('span', testoPosti(unisciPosti(v.posti)), 'posti'));
+    b.addEventListener('click', () => {
+      App.mappa.getSource('ramo').setData({ type: 'FeatureCollection',
+        features: v.parti.map(lineaVoce).filter((g) => g.coordinates.length > 1)
+          .map((geometry) => ({ type: 'Feature', properties: {}, geometry })) });
+      inquadra(v.archi);
+    });
+    li.append(b);
+    return li;
+  }));
+}
+
+/* Totale dei posti: tutti gli interventi del momento, anche quelli spenti in legenda. */
+function disegnaTotalePosti() {
+  $('totale-posti').replaceChildren(...testiTotale(totaliEvento(interventiMostrati())).map((t) => nuovo('div', t)));
+}
+
+function aggiornaInterventi() {
+  const sorgente = App.mappa && App.mappa.getSource('interventi');
+  if (!sorgente) return;
+  disegnaPunti();
+  const tutti = interventiMostrati();
+  const mostrati = tutti.filter((iv) => !tipiNascosti.has(iv.tipo));
+  const chiusure = new Map();  // arco → parti chiuse
+  mostrati.filter((iv) => iv.tipo === 'chiusura_transito').flatMap((iv) => iv.tratto)
+    .forEach((c) => chiusure.set(c.arco_id, [...(chiusure.get(c.arco_id) || []), ...intervalliVoce(c)]));
+  // «chiuso» solo se una chiusura tocca proprio questa parte: lo stesso arco non basta
+  const chiusa = (voce) => siSovrappongono(intervalliVoce(voce), chiusure.get(voce.arco_id) || []);
+  const features = mostrati.flatMap((iv) => iv.tratto.flatMap((voce) => {
+    const i = App.perArco.get(voce.arco_id);
+    if (i === undefined) return [];
+    const geometry = lineaVoce(voce);
+    if (geometry.coordinates.length < 2) return [];
+    const [[da, a]] = intervalliVoce(voce);
+    return [{ type: 'Feature', properties: { i, tipo: iv.tipo, chiuso: chiusa(voce), da, a }, geometry }];
+  }));
+  sorgente.setData({ type: 'FeatureCollection', features });
+  // le voci in legenda restano anche da spente, altrimenti non si potrebbero riaccendere
+  const presenti = new Set(tutti.map((iv) => iv.tipo));
+  document.querySelectorAll('#legenda-interventi [data-tipo]').forEach((x) => { x.hidden = !presenti.has(x.dataset.tipo); });
+  $('legenda-interventi').hidden = !tutti.length;
+  $('legenda-traffico').hidden = !(App.modo === 'risultato' && App.mostrato);
+  disegnaInformazioni(eventoIntero());
+  disegnaElenco(mostrati);
+  disegnaTotalePosti();
+  chiudiSuggerimento();
+}
+
+/* La scheda di un intervento in tooltip e popup; `comandi`, solo nel popup, va in fondo. */
+function schedaIntervento(iv, comandi) {
+  const box = nuovo('div', undefined, `voce-intervento ${iv.tipo}`);
+  const titolo = nuovo('strong');
+  titolo.append(segnale(iv.tipo), TIPI[iv.tipo]);
+  box.append(titolo, ...iv.periodi.map((p) => nuovo('div', descriviPeriodo(p))));
+  if (contaPosti(iv)) box.append(nuovo('div', testoPosti(iv.posti), 'posti'));
+  if (iv.senso !== 'entrambi') box.append(nuovo('div', `Senso: ${SENSI[iv.senso]}`));
+  if (comandi) box.append(comandi);
+  return box;
+}
+
+/* Per l'arco i: via e civici una volta sola, poi un blocco per ogni intervento che ne comprende la `parte`. */
+function schedeInterventi(i, parte = [[0, 1]]) {
+  let intestazione = '';
+  return interventiMostrati()
+    .filter((iv) => !tipiNascosti.has(iv.tipo))
+    .filter((iv) => iv.tratto.some((a) => App.perArco.get(a.arco_id) === i && siSovrappongono(intervalliVoce(a), parte)))
+    .flatMap((iv) => {
+      // i civici scelti a mano non sono indicativi
+      const dove = `${iv.via}: ${misura(iv)}${iv.civici && !iv.estremi_civici ? ' (indicativi)' : ''}`;
+      const box = schedaIntervento(iv);
+      if (dove === intestazione) return [box];
+      intestazione = dove;
+      return [nuovo('div', dove), box];
+    });
+}
+
+function chiudiSuggerimento() {
+  if (suggerimento) suggerimento.remove();
+  suggerimento = null;
+  arcoSuggerito = null;
+}
+
+/* L'intervento disegnato sotto il puntatore: arco e parte si leggono dalla stessa linea. */
+function lineaIntervento(punto) {
+  const q = [[punto.x - 5, punto.y - 5], [punto.x + 5, punto.y + 5]];
+  return App.mappa.queryRenderedFeatures(q, { layers: LIVELLI_INTERVENTI })[0];
+}
+
+function arcoConIntervento(punto) {
+  const f = lineaIntervento(punto);
+  return f ? f.properties.i : null;
+}
+
+/* La parte dell'arco coperta da quella linea; senza linea è vuota, e nessun intervento la tocca. */
+function parteConIntervento(punto) {
+  const f = lineaIntervento(punto);
+  return f ? [[f.properties.da, f.properties.a]] : [];
+}
+
+/* La via colorata dal traffico sotto il mouse; le voci spente in legenda non rispondono. */
+function arcoConTraffico(punto) {
+  if (App.modo !== 'risultato' || !App.mostrato) return null;
+  const q = [[punto.x - 4, punto.y - 4], [punto.x + 4, punto.y + 4]];
+  const f = App.mappa.queryRenderedFeatures(q, { layers: ['esito', 'ingorghi'] })[0];
+  return f ? f.properties.i : null;
+}
+
+/* Traffico dell'arco nel momento mostrato. Come per gli interventi: un blocco per ogni cosa disegnata
+   in mappa, con la barra del suo colore (la strada; l'alone dell'ingorgo). */
+function schedeTraffico(i) {
+  if (App.modo !== 'risultato' || !App.mostrato) return [];
+  const { archi, soglia, ingorghi } = App.mostrato;
+  const blocco = (classe, colore, titolo) => {
+    const b = nuovo('div', undefined, classe);
+    b.style.borderLeftColor = colore;
+    b.append(nuovo('strong', titolo));
+    return b;
+  };
+  const v = archi[i];
+  const box = blocco('voce-traffico', coloreStrada(v, soglia), 'Traffico (stima del modello)');
+  let dove = box;
+  const righe = (...testi) => dove.append(...testi.map((x) => nuovo('div', x)));
+  if (v) {
+    const [prima, dopo] = v;
+    righe(`Prima: ${numero(prima)} veic/h`, `Con l’evento: ${numero(dopo)} veic/h`,
+      `Differenza: ${segnato(dopo - prima)} veic/h${Math.abs(dopo - prima) < soglia ? ` (sotto la soglia di ${soglia}: non leggibile)` : ''}`);
+  } else {
+    righe(`Variazione sotto la soglia di ${soglia} veic/h: non leggibile.`);
+  }
+  const g = (ingorghi || []).find((x) => x.archi.includes(i));
+  if (!g) return [box];
+  dove = blocco('voce-ingorgo', `${COL.piuForte}66`, `Ingorgo dovuto all’evento${g.nuovo ? ' (nuovo)' : ''}`);
+  // sull'intero evento si contano le ore, nel singolo momento si confronta prima e dopo
+  righe(g.ore === undefined ? `flusso/capacità ${decimale(g.vc_prima)} → ${decimale(g.vc_dopo)}`
+    : `per ${decimale(g.ore)} h, flusso/capacità fino a ${decimale(g.vc_dopo)}`);
+  return [box, dove];
+}
+
+function muoviSuggerimento(e) {
+  if (App.stileInArrivo) return;
+  if (!tooltipAttivi()) { chiudiSuggerimento(); return; }
+  let i = App.scelta ? null : arcoConIntervento(e.point);
+  const parte = i === null ? [] : parteConIntervento(e.point);
+  if (i === null && !App.scelta) i = arcoConTraffico(e.point);
+  if (i === null) { chiudiSuggerimento(); return; }
+  // due parti dello stesso arco hanno tooltip diversi
+  const chiave = `${i}:${parte}`;
+  if (chiave === arcoSuggerito) { suggerimento.setLngLat(e.lngLat); return; }
+  chiudiSuggerimento();
+  // col popup del clic aperto il tooltip lo coprirebbe
+  if (document.querySelector('.maplibregl-popup')) return;
+  const schede = schedeInterventi(i, parte);
+  const traffico = schedeTraffico(i);
+  if (!schede.length && !traffico.length) return;
+  const box = nuovo('div', undefined, 'popup');
+  // senza intervento serve il nome della via, che altrimenti è nella prima riga della scheda
+  if (!schede.length) box.append(nuovo('strong', App.rete.features[i].properties.n || 'strada senza nome'));
+  box.append(...schede, ...traffico);
+  suggerimento = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'suggerimento', maxWidth: '300px', offset: 12 })
+    .setLngLat(e.lngLat).setDOMContent(box).addTo(App.mappa);
+  arcoSuggerito = chiave;
+}
+
+function creaInterventi() {
+  const m = App.mappa;
+  document.querySelectorAll('#legenda-interventi [data-tipo]').forEach((b) => b.addEventListener('click', () => {
+    if (!tipiNascosti.delete(b.dataset.tipo)) tipiNascosti.add(b.dataset.tipo);
+    b.setAttribute('aria-pressed', String(!tipiNascosti.has(b.dataset.tipo)));
+    aggiornaInterventi();
+  }));
+  m.addSource('interventi', { type: 'geojson', data: vuota() });
+  const livello = (id, tipo, paint, cap = 'round') => m.addLayer({ id, type: 'line', source: 'interventi',
+    filter: ['==', ['get', 'tipo'], tipo], layout: { 'line-cap': cap, 'line-join': 'round' }, paint }, 'tratto');
+  const alone = (id, tipo, colore) => livello(id, tipo, { 'line-color': colore, 'line-width': 14, 'line-opacity': 0.25 });
+  const linea = (colore, spessore) => ({ 'line-color': colore, 'line-width': spessore, 'line-opacity': 0.9 });
+  alone('alone-chiusura', 'chiusura_transito', ROSSO);
+  alone('alone-restringimento', 'restringimento', ROSSO);
+  alone('alone-divieto', 'divieto_sosta_rimozione', ARANCIO);
+  livello('int-chiusura', 'chiusura_transito', linea(ROSSO, 6));
+  livello('int-restringimento', 'restringimento', { ...linea(ROSSO, 5), 'line-dasharray': [2, 1.2] }, 'butt');
+  // il divieto sta sopra: dove la strada è anche chiusa si assottiglia, così si vedono entrambi
+  livello('int-divieto', 'divieto_sosta_rimozione', linea(ARANCIO, ['case', ['get', 'chiuso'], 2.5, 6]));
+  // le strade scelte in mappa da «Strade vicine»: sotto le linee, l'alone le circonda senza coprirne i colori
+  m.addSource('selezione', { type: 'geojson', data: vuota() });
+  m.addLayer({ id: 'selezione', type: 'line', source: 'selezione', layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#00b8d9', 'line-width': 18, 'line-opacity': 0.7 } }, 'alone-chiusura');
+  m.on('mousemove', muoviSuggerimento);
+  m.getCanvas().addEventListener('mouseleave', chiudiSuggerimento);
+}

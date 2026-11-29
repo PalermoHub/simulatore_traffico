@@ -1,0 +1,53 @@
+# Lista bianca: si pubblica solo ciò che serve al funzionamento dell'app.
+# Tutto il resto resta in locale. Un file nuovo va aggiunto qui per essere pubblicato.
+*
+
+!/.gitignore
+!/README.md
+!/LICENSE
+!/index.html
+!/sw.js
+!/manifest.webmanifest
+
+!/css/
+!/css/*.css
+!/css/fonts/
+!/css/fonts/*.woff2
+
+!/js/
+!/js/*.js
+!/js/stampa/
+!/js/stampa/*.js
+
+!/img/
+!/img/*.png
+!/img/*.jpg
+!/img/*.ico
+!/img/basi/
+!/img/basi/*.jpg
+!/img/guida/
+!/img/guida/*.jpg
+
+# data/ file per file: un export in data/eventi/ non deve partire da solo
+!/data/
+!/data/civici.json
+!/data/fonti.json
+!/data/modello.json
+!/data/ordinanze.json
+!/data/rete.geojson
+!/data/sosta_rete.json
+!/data/territori_circoscrizione.geojson
+!/data/territori_quartiere.geojson
+!/data/territori_upl.geojson
+!/data/eventi/
+!/data/eventi/indice.json
+!/data/eventi/capodanno-2026.json
+
+# Aggiornamento orario dell'elenco ordinanze (GitHub Action)
+!/.github/
+!/.github/workflows/
+!/.github/workflows/ordinanze.yml
+!/scripts/
+!/scripts/ordinanze.py
+!/tests/
+!/tests/test_ordinanze.py

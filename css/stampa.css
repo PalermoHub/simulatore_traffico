@@ -1,0 +1,65 @@
+/* Pannello «Stampa», riquadro sulla mappa, anteprima e foglio: da studio_geologico, in neutro. */
+#corpo-stampa { display:flex; flex-direction:column; gap:10px; }
+#corpo-stampa label { margin:0; }
+#corpo-stampa .stampa-anteprima { width:100%; height:auto; border:1px solid var(--linea); border-radius:var(--r-sm); background:var(--surface-alt); cursor:zoom-in; }
+#corpo-stampa .stampa-nota { margin:0; font-size:12px; line-height:1.4; color:var(--tenue); }
+#corpo-stampa .stampa-errore { color:#b42318; font-weight:600; }
+:root[data-theme="dark"] #corpo-stampa .stampa-errore { color:#ff8a80; }
+#corpo-stampa .stampa-campo { display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; font-size:13px; }
+#corpo-stampa .stampa-campo[hidden], #corpo-stampa fieldset[hidden] { display:none; }
+#corpo-stampa .stampa-riga { display:flex; gap:8px; }
+#corpo-stampa input[type="text"], #corpo-stampa select { width:100%; margin:0; font-weight:400; }
+#corpo-stampa .stampa-elementi { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; margin:0; padding:6px 10px 10px; }
+#corpo-stampa .stampa-elementi label { display:flex; align-items:center; gap:6px; padding:3px 0; font-size:13px; font-weight:400; }
+#corpo-stampa .stampa-elementi .stampa-nota { grid-column:1 / -1; }
+#corpo-stampa .stampa-azioni { position:sticky; bottom:-16px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:0 -16px -16px; padding:10px 16px 14px; background:var(--fondo); border-top:1px solid var(--linea); }
+#corpo-stampa .stampa-esporta { flex:1; background:var(--arancio); border-color:var(--arancio); color:var(--su-arancio); font-weight:700; }
+#corpo-stampa .stampa-esporta:disabled { cursor:progress; }
+
+/* il riquadro è l'area che si stampa: doppio contorno, si vede su ogni mappa */
+#stampa-riquadro { position:fixed; z-index:3; box-sizing:border-box; border:2px solid #1d2228; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / .5); cursor:move; touch-action:none; }
+#stampa-riquadro[hidden] { display:none; }
+#stampa-riquadro.a-scala .stampa-maniglia { display:none; } /* a scala fissa l'estensione la decide la scala */
+#stampa-riquadro .stampa-maniglia { position:absolute; right:-10px; bottom:-10px; width:20px; height:20px; border:2px solid #fff; border-radius:50%; background:#1d2228; box-shadow:0 1px 3px rgb(0 0 0 / .5); cursor:nwse-resize; }
+.stampa-anteprima-grande { width:auto; padding:0; border:0; background:transparent; max-width:96vw; max-height:94vh; overflow:visible; }
+.stampa-anteprima-grande::backdrop { background:rgb(0 0 0 / .72); }
+.stampa-anteprima-tela { display:block; max-width:96vw; max-height:94vh; width:auto; height:auto; object-fit:contain; border-radius:var(--r-xs); background:#fff; box-shadow:0 10px 40px rgb(0 0 0 / .5); }
+.stampa-anteprima-chiudi { position:absolute; top:8px; right:8px; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:rgb(15 23 42 / .75); color:#fff; font-size:22px; line-height:1; }
+
+/* sotto il riquadro non restano elementi che nel file non finiscono come si vedono */
+@media (min-width:761px) { body.stampa-pannello :is(.legenda-mappa, #elenco-strade, .logo-ods, .maplibregl-ctrl-scale, .coordinate, #barra-cerca) { display:none !important; } }
+@media (max-width:760px) { #corpo-stampa .stampa-anteprima { max-height:120px; object-fit:contain; } }
+
+#foglio-stampa { display:none; }
+@media print {
+  body.stampa-mappa { display:block; height:auto; overflow:visible; background:#fff; }
+  body.stampa-mappa > *:not(#foglio-stampa) { display:none !important; }
+  body.stampa-mappa #foglio-stampa { display:block; color:#000; background:#fff; }
+  #foglio-stampa h1 { margin:0; font-size:18pt; }
+  #foglio-stampa h2 { margin:8px 0 4px; font-size:11pt; }
+  #foglio-stampa header p { margin:2px 0 8px; font-size:9pt; color:#333; }
+  #foglio-stampa .stampa-mappa { display:block; width:100%; height:auto; max-height:var(--mappa-a, 62vh); object-fit:contain; border:1px solid #999; }
+  #foglio-stampa.in-scala .stampa-mappa { width:var(--mappa-l); height:var(--mappa-a); max-height:none; object-fit:fill; }
+  #foglio-stampa .stampa-scala { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:8pt; }
+  #foglio-stampa .stampa-scala-barra { display:inline-block; height:3mm; border:1px solid #000; border-top-width:3px; box-sizing:border-box; }
+  #foglio-stampa header { display:flex; align-items:center; gap:10px; }
+  #foglio-stampa .stampa-logo { width:auto; height:12mm; }
+  #foglio-stampa .stampa-avvertenza { margin:0 0 6px; padding:3px 8px; border:1.5pt solid #000; font-size:10pt; font-weight:700; }
+  #foglio-stampa ul { list-style:none; margin:0; padding:0; }
+  /* i riquadri scuri della mappa, anche sulla carta */
+  #foglio-stampa .stampa-blocco, #foglio-stampa .stampa-strade { print-color-adjust:exact; -webkit-print-color-adjust:exact; background:#1D1D2C; color:#fff; border-radius:8px; padding:4px 10px 8px; }
+  #foglio-stampa .stampa-blocco h2, #foglio-stampa .stampa-strade h2 { margin:4px 0; }
+  #foglio-stampa .stampa-legende { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; margin-top:8px; font-size:9pt; break-inside:avoid; }
+  #foglio-stampa .stampa-blocco { width:72mm; }
+  #foglio-stampa .stampa-legende li { display:flex; align-items:center; gap:6px; line-height:1.5; }
+  #foglio-stampa .stampa-legende img { width:12pt; height:12pt; }
+  #foglio-stampa .stampa-strade { margin-top:8px; }
+  #foglio-stampa .stampa-strade ul { columns:2; column-gap:12px; font-size:9pt; }
+  #foglio-stampa .stampa-strade li { break-inside:avoid; margin-bottom:4px; padding:3px 8px; border-left:4px solid #E63946; border-radius:4px; background:rgb(255 255 255 / .07); }
+  #foglio-stampa .stampa-strade li.divieto_sosta_rimozione { border-left-color:#ff9900; }
+  #foglio-stampa .stampa-strade li.restringimento { border-left-style:dashed; }
+  #foglio-stampa .stampa-strade span { display:block; font-size:8pt; color:#d7d9e0; }
+  #foglio-stampa .stampa-strade p { margin:2px 0 0; font-size:9pt; }
+  #foglio-stampa .stampa-attribuzioni { margin-top:8px; padding-top:4px; border-top:1px solid #999; font-size:8pt; line-height:1.35; color:#333; break-inside:avoid; }
+  #foglio-stampa .stampa-attribuzioni p { margin:0; }
+}

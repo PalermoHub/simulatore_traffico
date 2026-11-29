@@ -1,0 +1,184 @@
+/* Barre a icone ai due lati, carattere e variabili condivise con le regole prese da studio_geologico. */
+@font-face { font-family:Montserrat; font-weight:400; font-display:swap; src:url(fonts/montserrat-Regular.woff2) format("woff2"); }
+@font-face { font-family:Montserrat; font-weight:500; font-display:swap; src:url(fonts/montserrat-Medium.woff2) format("woff2"); }
+@font-face { font-family:Montserrat; font-weight:600; font-display:swap; src:url(fonts/montserrat-SemiBold.woff2) format("woff2"); }
+@font-face { font-family:Montserrat; font-weight:700; font-display:swap; src:url(fonts/montserrat-Bold.woff2) format("woff2"); }
+
+/* Gli alias puntano alle variabili del tema: seguono da soli il chiaro e lo scuro. L'attivo è neutro. */
+:root { --barra:#f4f5f7;
+  --surface:var(--fondo); --surface-alt:color-mix(in srgb, var(--testo) 6%, var(--fondo)); --surface-hover:color-mix(in srgb, var(--testo) 10%, var(--fondo));
+  --text:var(--testo); --text-muted:var(--tenue); --border:var(--linea); --border-ui:var(--linea); --bianco:#fff;
+  --accent:var(--testo); --accent-ink:var(--fondo); --accent-strong:var(--testo); --accent-soft:color-mix(in srgb, var(--testo) 10%, var(--fondo)); --focus:var(--meno);
+  --r-xs:4px; --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px; --fs-2xs:12px; --fs-xs:12px; --fs-sm:13px; --fs-md:16px; --fs-lg:19px;
+  --ombra:0 4px 18px rgb(0 0 0 / .22); --ombra-sm:0 1px 4px rgb(0 0 0 / .25); --t-rapida:.15s; --t-media:.25s; --z-mappa-ui:3; --z-barra:5; --z-foglio:7; }
+:root[data-theme="dark"] { --barra:#1c2128; }
+
+body ::selection { background:color-mix(in srgb, var(--meno) 35%, transparent); }
+body { caret-color:var(--meno); scrollbar-color:var(--linea) transparent; }
+
+h1 { font-size:19px; } h2 { font-size:16px; } h3 { font-size:14px; }
+
+#pannello-sx, #pannello-dx { display:flex; flex-direction:row; padding:0; overflow:clip; min-height:0; }
+.corpo-pannello { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+#pannello-dx .corpo-pannello { display:block; overflow-y:auto; padding:16px; }
+#pannello-dx header h2 { margin-top:0; }
+#pannello-dx #sola-lettura { margin:0 0 12px; }
+body.sx-chiuso #pannello-sx .corpo-pannello, body.dx-chiuso #pannello-dx .corpo-pannello { display:none; }
+body.sx-chiuso #pannello-sx, body.dx-chiuso #pannello-dx { border:0; }
+
+.barra-lato { flex:none; width:var(--rail); display:flex; flex-direction:column; gap:6px; padding:8px 5px; overflow-y:auto; scrollbar-width:none; background:var(--barra); }
+#barra-sx { border-right:1px solid var(--linea); }
+#barra-dx { border-left:1px solid var(--linea); }
+/* pulsanti alti, come in studio_geologico: icona in cima, etichetta che si legge dal basso verso l'alto */
+.tab-lato { flex:none; display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; padding:10px 0; border:1.5px solid transparent; border-radius:var(--r-md); background:transparent; color:var(--testo); }
+.tab-lato:hover { background:var(--surface-hover); }
+.tab-lato:active { background:var(--accent-soft); }
+.tab-lato[aria-expanded="true"] { background:var(--accent-soft); border-color:var(--testo); }
+.tab-lato svg { flex:none; }
+.tab-lato span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:.05em; text-transform:uppercase; }
+.tab-lato[aria-expanded="true"] span { font-weight:700; }
+
+/* cinque tab a sinistra: sugli schermi bassi si stringono, per non lasciarne uno sotto il bordo */
+@media (min-width:761px) and (max-height:760px) {
+  .barra-lato { gap:3px; padding-block:4px; }
+  .tab-lato { gap:5px; padding:6px 0; }
+  .tab-lato span { font-size:11px; letter-spacing:0; }
+}
+@media (min-width:761px) and (max-height:600px) {
+  #barra-sx .tab-lato svg { display:none; }
+}
+
+.sezione-tab { flex:1; min-height:0; display:flex; flex-direction:column; }
+#tab-basi, #tab-stampa, #tab-opzioni, #tab-decifra { display:block; overflow-y:auto; padding:16px; }
+#tab-basi > h2, #tab-stampa > h2, #tab-opzioni > h2, #tab-decifra > h2 { margin:0 0 12px; }
+
+/* «Decifra la PA»: campi e istruzioni pronte */
+.decifra-campi input, #tab-decifra textarea { width:100%; margin-top:4px; padding:6px 8px; border:1px solid var(--linea); border-radius:6px; background:var(--fondo); color:var(--testo); font:inherit; resize:vertical; }
+.decifra-campi input:focus-visible, #tab-decifra textarea:focus-visible { outline:2px solid var(--meno); outline-offset:1px; }
+.decifra-campi input[aria-invalid="true"] { border-color:#E63946; }
+/* la freccia dice che il campo apre anche un elenco */
+.decifra-campi .decifra-ordinanze input { padding-right:28px; background:var(--fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center; }
+/* in flusso e non sovrapposta: il pannello scorre e taglierebbe un riquadro assoluto */
+.decifra-suggerimenti { max-height:320px; overflow-y:auto; margin:4px 0 0; padding:0; list-style:none; border:1px solid var(--linea); border-radius:6px; background:var(--fondo); }
+.decifra-suggerimenti li { padding:8px; font-size:13px; cursor:pointer; }
+.decifra-suggerimenti li.decifra-gruppo { font-weight:700; cursor:default; }
+.decifra-suggerimenti li[role="option"] { padding-left:16px; }
+.decifra-suggerimenti li + li { border-top:1px solid var(--linea); }
+.decifra-suggerimenti li[role="option"]:hover, .decifra-suggerimenti li[aria-selected="true"] { box-shadow:inset 4px 0 0 var(--meno); font-weight:600; }
+.decifra-stato-cerca { margin:4px 0 8px; font-size:13px; }
+.decifra-stato-cerca:empty { margin-top:0; }
+.decifra-senza-link { margin-top:8px; }
+.decifra-senza-link summary { font-size:13px; }
+.decifra-errore { margin:8px 0 0; padding-left:8px; border-left:4px solid #E63946; font-weight:600; font-size:13px; }
+#decifra-prepara { display:block; width:100%; margin-top:12px; }
+.decifra-esito { margin-top:14px; padding-top:8px; border-top:1px dashed var(--linea); }
+.decifra-esito .riga > button { flex:1 1 110px; }
+.decifra-stato { min-height:1.4em; margin:6px 0 0; font-size:13px; color:var(--meno); }
+.decifra-fonte { margin-top:16px; }
+.decifra-fonte a { color:var(--meno); }
+
+/* mappe di base: cerchi con miniatura, come in studio_geologico */
+.base-griglia { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+.base-scelta { position:relative; display:flex; flex-direction:column; align-items:center; width:78px; margin:0; padding:0; cursor:pointer; }
+.base-scelta input { position:absolute; top:0; left:50%; width:56px; height:56px; margin:0 0 0 -28px; opacity:0; cursor:pointer; }
+.base-cerchio { width:56px; height:56px; border-radius:50%; background:#eee center / cover; border:2px solid var(--bianco); box-shadow:0 0 0 1px var(--linea), 0 2px 6px rgb(0 0 0 / .2); transition:box-shadow var(--t-rapida); pointer-events:none; }
+.base-scelta:hover .base-cerchio { box-shadow:0 0 0 2px var(--tenue), 0 2px 8px rgb(0 0 0 / .3); }
+.base-scelta input:checked + .base-cerchio { box-shadow:0 0 0 3px var(--testo), 0 2px 8px rgb(0 0 0 / .3); }
+.base-scelta input:focus-visible + .base-cerchio { outline:2px solid var(--focus); outline-offset:4px; }
+.base-et { margin-top:8px; font-size:12px; font-weight:500; text-align:center; }
+.base-scelta input:checked ~ .base-et { font-weight:700; }
+
+/* barra strumenti: pulsanti tondi, in riga se c'è posto */
+.strumenti { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:max(170px, calc(100vw - var(--sx) - var(--dx) - 20px)); }
+.strumenti button { display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid var(--linea); border-radius:50%; background:var(--fondo); color:var(--testo); box-shadow:var(--ombra-sm); transition:background var(--t-rapida), border-color var(--t-rapida); }
+.strumenti button:hover { background:var(--surface-alt); border-color:var(--testo); }
+.strumenti button:active { background:var(--accent-soft); }
+.strumenti button[aria-pressed="true"] { background:var(--arancio); color:var(--su-arancio); border-color:var(--arancio); }
+.strumenti button[aria-busy="true"] { cursor:progress; opacity:.6; }
+.strumenti svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.strumenti .maplibregl-ctrl-tema svg { fill:currentColor; stroke:none; }
+.mia-posizione { width:18px; height:18px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 1px 6px rgb(0 0 0 / .5); }
+.coordinate { padding:2px 8px; border:1px solid var(--linea); border-radius:var(--r-sm); background:var(--fondo); color:var(--testo); font-size:12px; }
+@media (pointer:coarse) { .coordinate { display:none !important; } }
+
+/* Opzioni: una scheda per gruppo, una riga per interruttore (icona, titolo, spiegazione, interruttore) */
+.opz-scheda { margin:0 0 12px; padding:12px; border:1px solid var(--linea); border-radius:var(--r-md); }
+.opz-scheda h3 { margin:0 0 8px; }
+.opz-scheda .interruttore { margin-top:8px; }
+.opz-riga { padding:8px 10px; border:1px solid var(--linea); border-radius:var(--r-md); font-weight:400; }
+.opz-riga:has(input:checked) { background:var(--surface-alt); border-color:color-mix(in srgb, var(--testo) 35%, var(--linea)); }
+.opz-ico { flex:none; display:grid; place-items:center; width:30px; height:30px; border:1px solid var(--linea); border-radius:var(--r-sm); background:var(--fondo); color:var(--tenue); }
+.opz-riga:has(input:checked) .opz-ico { background:var(--arancio); color:var(--su-arancio); border-color:var(--arancio); }
+.opz-ico svg { width:17px; height:17px; }
+.opz-testi { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.opz-testi strong { font-size:13px; font-weight:600; }
+.opz-testi small { font-size:12px; line-height:1.35; color:var(--tenue); }
+
+/* assi CAD: colore distinto dal rosso delle chiusure */
+.cad-asse { position:absolute; z-index:1; pointer-events:none; background:rgb(30 58 138 / .85); }
+.cad-x { left:0; right:0; height:1px; }
+.cad-y { top:0; bottom:0; width:1px; }
+:root[data-theme="dark"] .cad-asse { background:rgb(80 255 120 / .85); }
+
+/* telefono: barra in basso, pannelli a fogli, un foglio per volta */
+.barra-tab, .menu-telefono, .trattino-foglio, .titolo-foglio { display:none; }
+@media (max-width:760px) {
+  :root { --barra-tab:60px; }
+  body { --sx:0px; --dx:0px; height:100dvh; }
+  body.sx-chiuso, body.dx-chiuso { --sx:0px; --dx:0px; }
+  #mappa { align-self:start; height:calc(100dvh - var(--barra-tab)); }
+
+  .barra-tab { display:flex; position:fixed; z-index:var(--z-foglio); left:0; right:0; bottom:0; height:var(--barra-tab); background:var(--barra); border-top:1px solid var(--linea); }
+  .barra-tab button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--tenue); font-size:11px; font-weight:600; letter-spacing:.01em; -webkit-tap-highlight-color:transparent; }
+  /* l'icona sta su una pillola: vuota a riposo, tinta sul tab attivo */
+  .barra-tab button svg { box-sizing:content-box; width:22px; height:22px; padding:4px 18px; border-radius:var(--r-pill); }
+  .barra-tab button[aria-pressed="true"], .barra-tab button[aria-expanded="true"] { color:var(--testo); font-weight:700; }
+  .barra-tab button[aria-pressed="true"] svg, .barra-tab button[aria-expanded="true"] svg { background:var(--surface-hover); }
+
+  /* fogli come in studio_geologico: trattino di presa in cima, titolo piccolo, riquadri con l'icona sopra l'etichetta */
+  .trattino-foglio { display:block; flex:none; align-self:center; position:relative; touch-action:none; width:96px; height:24px; min-height:0; margin:0; padding:0; border:0; border-radius:12px; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .trattino-foglio:hover, .trattino-foglio:active { background:none; }
+  .trattino-foglio::before { content:""; position:absolute; top:8px; left:50%; width:36px; height:4px; margin-left:-18px; border-radius:2px; background:var(--linea); }
+  .trattino-foglio:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }
+  .titolo-foglio { flex:none; margin:0; padding:0 12px 8px; text-align:left; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--tenue); }
+  body[data-foglio="strati"] #pannello-sx > .titolo-foglio { display:block; }
+  #pannello-dx #corpo-dx { padding-top:0; }
+  #tab-configura > header h1 { margin-top:0; }
+  /* «Strade vicine» scorre per intero: il trattino resta fermo in cima */
+  #vicine > .trattino-foglio { position:sticky; top:0; z-index:2; width:100%; margin:0; border-radius:0; background:var(--fondo); }
+  #vicine { padding-top:0; }
+
+  /* «Menu»: foglio dal basso sopra la barra, non più un riquadro a comparsa */
+  .menu-telefono:not([hidden]) { display:grid; grid-template-columns:repeat(2, 1fr); grid-auto-rows:min-content; align-content:start; gap:6px; position:fixed; z-index:var(--z-foglio); left:0; right:0; bottom:var(--barra-tab); overflow-y:auto; padding:0 12px 12px; background:var(--fondo); border-top:1px solid var(--linea); border-radius:var(--r-lg) var(--r-lg) 0 0; box-shadow:0 -8px 32px rgb(0 0 0 / .2); }
+  .menu-telefono > .trattino-foglio, .menu-telefono > .titolo-foglio { grid-column:1 / -1; justify-self:center; }
+  .menu-telefono > .titolo-foglio { display:block; justify-self:start; padding:0 0 2px; }
+  .menu-telefono button:not(.trattino-foglio) { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:64px; padding:6px 2px; border:1px solid var(--linea); border-radius:var(--r-md); background:transparent; font-size:12px; font-weight:600; line-height:1.1; }
+  .menu-telefono button svg { width:22px; height:22px; }
+  .menu-telefono button[data-voce="cerca"] { grid-column:1 / -1; }  /* la prima voce prende la riga, le altre vanno a due a due */
+
+  .pannello { position:fixed; z-index:var(--z-foglio); left:0; right:0; bottom:var(--barra-tab); top:auto; width:100%; flex-direction:column; border-top:1px solid var(--linea); border-radius:var(--r-lg) var(--r-lg) 0 0; box-shadow:0 -8px 28px rgb(0 0 0 / .25); }
+  #pannello-sx, #pannello-dx { flex-direction:column; border-left:0; border-right:0; }
+  /* tre altezze uguali per tutti i fogli, scelte dal trattino; la massima si ferma a 90 px dal margine superiore */
+  :root { --foglio-massima:calc(100dvh - var(--barra-tab) - 90px); }
+  body #pannello-sx, body #pannello-dx, body .menu-telefono, body #vicine, body #info { box-sizing:border-box; height:min(250px, var(--foglio-massima)); max-height:var(--foglio-massima); }
+  body #pannello-sx[data-altezza="media"], body #pannello-dx[data-altezza="media"], body .menu-telefono[data-altezza="media"], body #vicine[data-altezza="media"], body #info[data-altezza="media"] { height:min(62dvh, var(--foglio-massima)); }
+  body #pannello-sx[data-altezza="massima"], body #pannello-dx[data-altezza="massima"], body .menu-telefono[data-altezza="massima"], body #vicine[data-altezza="massima"], body #info[data-altezza="massima"] { height:var(--foglio-massima); }
+  /* sotto la massima «Analizza strade» scorre per intero: la procedura a scorrimento interno non ci starebbe */
+  #pannello-sx:not([data-altezza="massima"]) #tab-configura { display:block; overflow-y:auto; }
+  #pannello-sx:not([data-altezza="massima"]) #passi { flex:none; min-height:0; overflow:visible; }
+  #pannello-sx:not([data-altezza="massima"]) #barra-calcolo { max-height:none; overflow:visible; }
+  #pannello-sx:not([data-altezza="massima"]) #barra-calcolo .azioni { position:static; }
+  body.sx-chiuso #pannello-sx, body.dx-chiuso #pannello-dx { display:none; }
+  #barra-dx, body[data-foglio="configura"] #barra-sx, #linguetta-sx { display:none; }
+  #barra-sx { flex:none; flex-direction:row; width:auto; padding:0 12px 8px; background:transparent; border-right:0; border-bottom:1px solid var(--linea); }
+  #barra-sx .tab-lato { flex:1; justify-content:center; gap:3px; min-width:0; min-height:64px; padding:6px 2px; border:1px solid var(--linea); }
+  #barra-sx .tab-lato[aria-expanded="true"] { border-color:var(--testo); }
+  #barra-sx .tab-lato span { writing-mode:horizontal-tb; transform:none; white-space:normal; text-align:center; letter-spacing:0; text-transform:none; line-height:1.1; }
+
+  /* con un foglio aperto la mappa resta pulita */
+  body:not([data-foglio="mappa"]) :is(.legenda-mappa, #elenco-strade, .maplibregl-ctrl-scale) { display:none !important; }
+  .strumenti { flex-direction:column; flex-wrap:nowrap; max-width:none; gap:6px; }
+  .strumenti button { width:44px; height:44px; }
+  body[data-foglio="strati"] .strumenti { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { body { transition:none; } }

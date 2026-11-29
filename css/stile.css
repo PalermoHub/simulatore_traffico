@@ -1,0 +1,435 @@
+:root { color-scheme:light; --fondo:#fff; --testo:#1d2228; --tenue:#5b6470; --linea:#dde1e6; --piu:#7e22ce; --meno:#0f766e; --avviso:#fff4e5; --arancio:#ff9900; --su-arancio:#1d2228; }
+/* riquadri sulla mappa (legende ed elenco strade): seguono il tema; la stampa ha colori suoi */
+:root { --leg-fondo:#fff; --leg-testo:#1d2228; --leg-secondario:#4b5563; --leg-velo:rgb(0 0 0 / .05); --leg-bordo:rgb(0 0 0 / .12); --leg-numero:#a35200; --leg-orologio:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%231D1D2C'/%3E%3Cpath d='M12 6v6.5l4 2.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --leg-fondo:#1D1D2C; --leg-testo:#fff; --leg-secondario:rgb(255 255 255 / .75); --leg-velo:rgb(255 255 255 / .07); --leg-bordo:transparent; --leg-numero:#ff9900; --leg-orologio:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23fff'/%3E%3Cpath d='M12 6v6.5l4 2.5' fill='none' stroke='%231D1D2C' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+/* data-theme lo mette js/tema.js: chiaro, salvo scelta salvata dello scuro */
+:root[data-theme="dark"] { color-scheme:dark; --fondo:#161a1f; --testo:#e7eaee; --tenue:#a3adb9; --linea:#2c333c; --piu:#d8b4fe; --meno:#2dd4bf; --avviso:#3a2c14; }
+* { box-sizing:border-box; }
+body { --rail:46px; --sx:calc(var(--rail) + 320px); --dx:calc(var(--rail) + 340px); margin:0; display:grid; grid-template-columns:var(--sx) minmax(0, 1fr) var(--dx); grid-template-rows:100vh; transition:grid-template-columns .25s; overflow:hidden; height:100vh; font:14px/1.45 Montserrat,system-ui,sans-serif; font-variant-numeric:tabular-nums; background:var(--fondo); color:var(--testo); }
+body.sx-chiuso { --sx:var(--rail); } body.dx-chiuso { --dx:var(--rail); }
+.pannello { grid-row:1; min-width:0; overflow-y:auto; padding:16px; background:var(--fondo); }
+#pannello-sx { grid-column:1; border-right:1px solid var(--linea); }
+#mappa { grid-column:2; grid-row:1; min-width:0; height:100vh; }
+#pannello-dx { grid-column:3; border-left:1px solid var(--linea); }
+#messaggio { position:fixed; z-index:6; top:10px; left:calc(var(--sx) + (100vw - var(--sx) - var(--dx)) / 2); transform:translateX(-50%); width:max-content; max-width:min(440px, calc(100vw - var(--sx) - var(--dx) - 60px)); min-width:220px; background:var(--fondo); box-shadow:0 4px 18px rgb(0 0 0 / .25); }
+h1 { font-size:20px; margin:0; } h2 { font-size:15px; margin:20px 0 6px; }
+.sotto { margin:2px 0 10px; color:var(--tenue); }
+.avviso { background:var(--avviso); padding:8px 10px; border-radius:6px; }
+label { display:block; font-weight:600; margin-top:8px; }
+select { width:100%; padding:6px; background:var(--fondo); color:var(--testo); border:1px solid var(--linea); border-radius:6px; }
+.vista { display:flex; margin:10px 0; }
+.vista button { flex:1; padding:7px; border:1px solid var(--linea); background:var(--fondo); color:var(--testo); cursor:pointer; }
+.vista button[aria-pressed="true"] { background:var(--arancio); color:var(--su-arancio); }
+.voce { display:flex; align-items:center; gap:8px; margin:2px 0; }
+.voce i { width:26px; height:5px; border-radius:2px; flex:none; }
+#nota-scenario { color:var(--tenue); }
+dl { display:grid; grid-template-columns:1fr auto; gap:3px 10px; margin:8px 0; }
+dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+ol { padding-left:20px; margin:0; }
+ol button { all:unset; cursor:pointer; display:flex; justify-content:space-between; gap:8px; width:100%; padding:3px 0; border-bottom:1px solid var(--linea); }
+ol button:focus-visible { outline:2px solid var(--meno); }
+.su { color:var(--piu); font-weight:600; white-space:nowrap; } .giu { color:var(--meno); font-weight:600; white-space:nowrap; }
+details { margin-top:18px; } summary { cursor:pointer; font-weight:600; } details ul { padding-left:18px; color:var(--tenue); }
+@media (min-width:761px) and (max-width:1150px) {
+  body { --sx:calc(var(--rail) + 280px); --dx:calc(var(--rail) + 300px); }
+}
+/* schermo stretto: i pannelli passano sopra la mappa, uno alla volta */
+@media (max-width:760px) {
+  body { grid-template-columns:minmax(0, 1fr); transition:none; }
+  #mappa { grid-column:1; }
+  body #messaggio { left:50%; max-width:calc(100vw - 80px); }
+  #mappa .maplibregl-ctrl .logo-ods img, #mappa .logo-ods img { height:44px; }
+  .legenda-mappa { max-width:150px; font-size:11px; }
+  body #legenda-interventi, body #elenco-strade { width:220px; max-width:220px; }
+}
+
+/* pannello sinistro: sopra le sezioni che scorrono, sotto la barra «Calcolo», che così non copre mai un campo */
+#tab-configura > header { padding:14px 16px 0; }
+#tab-configura > .avviso { margin:10px 16px; }
+#scheda-evento { flex:1; display:flex; flex-direction:column; min-height:0; }
+#passi { flex:1 1 0; min-height:200px; overflow-y:auto; border-top:1px solid var(--linea); }
+#barra-calcolo { flex:0 1 auto; min-height:56px; max-height:40vh; overflow-y:auto; padding:0 16px 8px; border-top:2px solid var(--linea); }
+#barra-calcolo .azioni { position:sticky; top:0; margin:0; padding:10px 0 4px; background:var(--fondo); }
+/* sezioni a fisarmonica */
+details[name="passi"] { margin:0; border-bottom:1px solid var(--linea); }
+details[name="passi"] > summary { display:flex; align-items:baseline; gap:8px; padding:11px 16px; list-style:none; }
+details[name="passi"] > summary::-webkit-details-marker { display:none; }
+details[name="passi"] > summary::before { content:"▸"; flex:none; width:10px; }
+details[name="passi"][open] > summary::before { content:"▾"; }
+details[name="passi"][open] > summary { background:color-mix(in srgb, var(--testo) 8%, var(--fondo)); }
+details[name="passi"] > summary:focus-visible { outline:2px solid var(--meno); outline-offset:-2px; }
+details[name="passi"] .titolo { flex:none; }
+details[name="passi"] .riassunto { flex:1; min-width:0; margin:0; text-align:right; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+details[name="passi"] > .contenuto { padding:4px 16px 14px; }
+details[name="passi"] ul { color:inherit; }
+button.avanti { display:block; width:100%; margin-top:14px; }
+
+/* eventi, risultati, fonti */
+[hidden] { display:none !important; }
+.pannello header, dialog header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+button, input, select { font:inherit; }
+button { padding:6px 10px; border:1px solid var(--linea); border-radius:6px; background:var(--fondo); color:var(--testo); cursor:pointer; }
+button:disabled { opacity:.5; cursor:default; }
+button.primario { background:var(--arancio); color:var(--su-arancio); border-color:var(--arancio); font-weight:600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--meno); outline-offset:1px; }
+.vista button { border-radius:0; }
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"] { width:100%; padding:6px; background:var(--fondo); color:var(--testo); border:1px solid var(--linea); border-radius:6px; }
+.riga { display:flex; gap:6px; flex-wrap:wrap; align-items:end; margin:6px 0; }
+.riga > select, .riga > input, .riga > label { flex:1 1 110px; min-width:0; }
+.azioni button { flex:1; }
+fieldset { border:1px solid var(--linea); border-radius:8px; padding:8px 10px; min-width:0; }
+legend { font-weight:600; padding:0 4px; }
+h3 { font-size:13px; margin:12px 0 4px; }
+.schede-dati { list-style:none; padding:0; margin:0; }
+.schede-dati button { display:flex; flex-direction:column; align-items:flex-start; width:100%; text-align:left; border:0; border-bottom:1px solid var(--linea); border-radius:0; padding:4px 0; }
+.schede-dati span { color:var(--tenue); font-size:13px; }
+details.altri { margin-top:4px; } details.altri summary { font-weight:400; font-size:13px; }
+.tenue { color:var(--tenue); font-size:13px; margin:4px 0; }
+.elenco { list-style:none; padding:0; margin:0 0 10px; }
+.elenco li { border-bottom:1px solid var(--linea); padding:6px 0; }
+.periodo { border-left:3px solid var(--linea); padding-left:8px; margin:6px 0; }
+.piccola { font-weight:400; font-size:13px; }
+#modalita { margin:4px 0; }
+#da-civici { margin:6px 0; }
+#apri-vicine:disabled { display:none; }
+/* elenco delle vie scelte */
+#elenco-vie { margin:8px 0; }
+#elenco-vie .testa-elenco { margin:0 0 2px; font-size:13px; font-weight:600; }
+#elenco-vie ul { margin:0 0 6px; }
+#elenco-vie li { display:flex; align-items:center; gap:8px; padding:4px 0; }
+#elenco-vie .interruttore { flex:none; justify-content:center; margin:0; }
+#elenco-vie .nome-via { flex:1; min-width:0; padding:4px 0; border:0; background:none; text-align:left; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+#elenco-vie .metri { flex:none; font-size:13px; white-space:nowrap; }
+#elenco-vie .togli-via { flex:none; padding:4px 10px; }
+#elenco-vie li.spenta .nome-via, #elenco-vie li.spenta .metri { color:var(--tenue); }
+@media (max-width:760px) {
+  #elenco-vie .interruttore, #elenco-vie .togli-via { min-width:44px; min-height:44px; }
+  #elenco-vie .nome-via, #elenco-vie > button { min-height:44px; }
+}
+#civ-via-box, #civ-dal-quale-box, #civ-al-quale-box { margin:6px 0; }
+#civ-traccia, #scegli-civici { width:100%; }
+#cerca-via + #suggerimenti { list-style:none; margin:2px 0 0; padding:0; max-height:260px; overflow-y:auto; border:1px solid var(--linea); border-radius:6px; }
+#suggerimenti li { padding:6px 8px; cursor:pointer; }
+#suggerimenti li:hover, #suggerimenti li[aria-selected="true"] { background:var(--arancio); color:var(--su-arancio); }
+#suggerimenti li[aria-selected="true"] .tenue, #suggerimenti li:hover .tenue { color:inherit; }
+.settimana { display:flex; flex-wrap:wrap; gap:2px 8px; margin:4px 0; }
+.settimana label { display:flex; gap:3px; align-items:center; margin:0; font-weight:400; }
+.etichette { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+#messaggio:empty { display:none; }
+#messaggio { padding:8px 10px; border-left:4px solid var(--meno); margin:8px 0; }
+#messaggio.errore { border-left-color:#E63946; font-weight:600; }
+/* campi mancanti: il rosso non è l'unico segnale, c'è sempre anche il messaggio */
+.mancante { outline:2px solid #E63946 !important; outline-offset:2px; border-radius:6px; background:rgb(230 57 70 / .1); }
+progress { width:100%; }
+.scorri { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+th, td { border-bottom:1px solid var(--linea); padding:3px 4px; text-align:right; }
+th:first-child, td:first-child { text-align:left; }
+dialog { width:min(640px, calc(100vw - 32px)); max-height:85vh; padding:16px 20px; border:1px solid var(--linea); border-radius:10px; background:var(--fondo); color:var(--testo); }
+dialog::backdrop { background:rgb(0 0 0 / .5); }
+dialog h2 { margin:0; font-size:18px; } dialog h3 { font-size:15px; margin:16px 0 4px; }
+dialog ul { list-style:none; padding:0; margin:0; } dialog li { padding:6px 0; border-bottom:1px solid var(--linea); }
+dialog a { color:var(--meno); }
+#limiti li { color:var(--testo); }
+.popup { font-size:13px; }
+.popup > strong { display:block; font-size:15px; margin-bottom:4px; }
+/* popup e tooltip seguono il tema, come le legende */
+/* MapLibre mostra la mano sempre: qui a riposo c'è la freccia. Durante lo spostamento vince anche su mirino e «pointer». */
+.maplibregl-canvas-container.maplibregl-interactive, .maplibregl-canvas-container.maplibregl-interactive:active { cursor:default; }
+.maplibregl-canvas-container.maplibregl-interactive.trascina, .maplibregl-canvas-container.trascina .maplibregl-canvas { cursor:grabbing !important; }
+.maplibregl-popup-content { background:var(--leg-fondo); color:var(--leg-testo); border:1px solid var(--leg-bordo); border-radius:12px; padding:14px 18px; box-shadow:0 10px 30px rgb(0 0 0 / .3); }
+.maplibregl-popup-close-button { color:var(--leg-testo); font-size:18px; right:6px; }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip, .maplibregl-popup-anchor-top-left .maplibregl-popup-tip, .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color:var(--leg-fondo); }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color:var(--leg-fondo); }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color:var(--leg-fondo); }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color:var(--leg-fondo); }
+:root[data-theme="dark"] .stato-luogo { color:#ff6b75; }
+.stato-luogo { color:#c1121f; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.marcatore { width:22px; height:22px; border-radius:50%; background:#1d4ed8; color:#fff; border:2px solid #fff; font:700 12px/18px system-ui,sans-serif; text-align:center; pointer-events:none; }
+.punto-evento { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg, #E63946 0%, #B8202C 100%); border:3px solid #fff; box-shadow:0 4px 15px rgb(230 57 70 / .5); font-size:21px; line-height:34px; text-align:center; cursor:pointer; }
+
+/* strade vicine e interventi in mappa */
+#vicine { position:fixed; z-index:3; top:10px; left:calc(var(--sx) + 12px); width:360px; max-height:calc(100vh - 20px); overflow-y:auto; padding:12px 14px 0; background:var(--fondo); border:1px solid var(--linea); border-radius:10px; box-shadow:0 8px 24px rgb(0 0 0 / .25); }
+#vicine header { display:flex; justify-content:space-between; align-items:start; gap:8px; }
+#vicine h2 { margin:0; }
+#vicine-selezione { position:sticky; top:-12px; z-index:1; margin:6px -2px; padding:8px 2px; background:var(--fondo); border-bottom:1px solid var(--linea); }
+#vicine-selezione p { margin:0; font-size:13px; }
+#titolo-prende { font-size:13px; font-weight:600; }
+#vicine-prende { margin:4px 0; }
+#selezione-conta { margin-top:6px !important; }
+#vicine-selezione .riga { margin:4px 0 0; }
+#vicine-selezione button { font-size:13px; padding:3px 9px; }
+#selezione-tocco[aria-pressed="true"] { background:var(--arancio); color:var(--su-arancio); }
+#selezione-comandi { font-weight:600; }
+/* la riga `display:flex` delle caselle vincerebbe sull'attributo */
+#selezione-comandi[hidden] { display:none; }
+#vicine-elenco li.selezionata { border-left:5px solid #00b8d9; padding-left:8px; }
+@media (max-width:760px) { #vicine-selezione { top:20px; } }
+#vicine footer { position:sticky; bottom:0; padding:8px 0 12px; background:var(--fondo); border-top:1px solid var(--linea); }
+#vicine footer:has(#vicine-errore:empty) { display:none; }
+#vicine-errore { margin:0 0 6px; color:#E63946; font-weight:600; }
+#vicine-errore:empty { display:none; }
+.caselle { display:flex; flex-wrap:wrap; gap:4px 18px; }
+.caselle label { display:flex; align-items:center; gap:6px; margin:0; padding:4px 0; font-weight:400; }
+#vicine-elenco button { font-size:13px; padding:2px 8px; margin:2px 0; }
+.legenda-mappa { padding:8px 10px; font-size:13px; background:var(--leg-fondo); color:var(--leg-testo); border:1px solid var(--leg-bordo); border-radius:10px; box-shadow:0 10px 30px rgb(0 0 0 / .3); max-width:min(290px, max(130px, calc((100vw - var(--sx) - var(--dx) - 90px) / 2))); }
+.legenda-mappa > strong { display:block; padding:2px 4px 4px; }
+.legenda-mappa button { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:3px 4px; border:0; border-radius:4px; background:transparent; color:var(--leg-testo); line-height:1.3; }
+.legenda-mappa button:hover { background:var(--leg-velo); }
+.legenda-mappa button[aria-pressed="false"] { opacity:.45; text-decoration:line-through; }
+.legenda-mappa i { width:32px; height:6px; flex:none; border-radius:3px; }
+#legenda-interventi i { background:#E63946; box-shadow:0 0 10px rgb(230 57 70 / .5); }
+#legenda-interventi i.divieto { background:#ff9900; box-shadow:0 0 10px rgb(255 153 0 / .5); }
+#legenda-interventi i.restringimento { background:repeating-linear-gradient(90deg, #E63946 0 9px, transparent 9px 14px); }
+/* cartelli stradali: divieto di transito, divieto di sosta, strettoia */
+.segnale { display:inline-block; width:18px; height:18px; flex:none; margin-right:6px; vertical-align:-4px; background:center/contain no-repeat; }
+.segnale.chiusura_transito { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23fff' stroke='%23d0021b' stroke-width='4'/%3E%3C/svg%3E"); }
+.segnale.divieto_sosta_rimozione { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%231554a5' stroke='%23d0021b' stroke-width='4'/%3E%3Cpath d='M5.5 5.5 18.5 18.5' stroke='%23d0021b' stroke-width='3.5'/%3E%3C/svg%3E"); }
+.segnale.restringimento { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 23 21H1Z' fill='%23fff' stroke='%23d0021b' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M8.5 18.5v-3l2-3v-3M15.5 18.5v-3l-2-3v-3' fill='none' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E"); }
+#legenda-interventi .segnale { margin:0 -4px; }
+#legenda-interventi dl { display:block; margin:0 0 4px; padding:6px 8px; background:var(--leg-velo); border-radius:8px; }
+#legenda-interventi dl[hidden] { display:none; }
+#legenda-interventi dl > div { position:relative; padding-left:28px; }
+#legenda-interventi dl > div::before { content:""; position:absolute; left:0; top:6px; width:20px; height:20px; background:var(--leg-orologio) center/contain no-repeat; }
+#legenda-interventi dt { font-size:10px; text-transform:uppercase; letter-spacing:.04em; opacity:.65; }
+#legenda-interventi dd { margin:0 0 4px; text-align:left; font-weight:600; }
+#info-nota { margin:0 4px 4px; font-size:11px; opacity:.75; }
+#info-nota:empty { display:none; }
+.info-numeri { display:flex; gap:6px; margin-top:6px; }
+.info-numeri > div { flex:1; text-align:center; padding:4px; background:var(--leg-velo); border-radius:8px; }
+.info-numeri > div[hidden] { display:none; }
+.info-numeri span { display:block; font-size:20px; font-weight:700; line-height:1.2; color:var(--leg-numero); }
+.info-numeri small { display:block; font-size:10px; text-transform:uppercase; opacity:.65; }
+@media (max-height:850px) {
+  #legenda-interventi > strong, #legenda-interventi dl > div::before { display:none; }
+  #legenda-interventi dl > div { display:flex; justify-content:space-between; gap:8px; padding:0; }
+  #legenda-interventi dt { text-transform:none; letter-spacing:0; align-self:center; }
+  #legenda-interventi dd { margin:0; font-size:12px; white-space:nowrap; }
+  #legenda-interventi dl { padding:4px 8px; }
+  .info-numeri > div { display:flex; justify-content:center; align-items:baseline; gap:5px; padding:2px; }
+  .info-numeri span { font-size:15px; }
+}
+/* telefono: legenda stretta, la data va sotto la sua etichetta */
+@media (max-width:760px) {
+  #legenda-interventi dl > div { display:block; padding:0; }
+  #legenda-interventi dl > div::before { display:none; }
+  #legenda-interventi button { gap:8px; }
+  #legenda-interventi i { width:14px; }
+  .info-numeri { flex-direction:column; gap:3px; }
+}
+/* i due riquadri di destra hanno sempre la stessa larghezza */
+#legenda-interventi, #elenco-strade { width:min(290px, max(130px, calc((100vw - var(--sx) - var(--dx) - 90px) / 2))); }
+#elenco-strade { background:var(--leg-fondo); color:var(--leg-testo); border:1px solid var(--leg-bordo); border-radius:10px; box-shadow:0 10px 30px rgb(0 0 0 / .3); margin-top:10px; }
+#elenco-strade summary { padding:10px 14px; font-weight:600; }
+#corpo-strade { max-height:max(100px, calc(100vh - 720px)); overflow-y:auto; }
+#lista-strade { list-style:none; margin:0; padding:0 8px 8px; }
+#lista-strade button { display:block; width:100%; text-align:left; margin:3px 0; padding:5px 10px; border:0; border-left:4px solid #E63946; border-radius:4px; background:var(--leg-velo); color:var(--leg-testo); }
+#lista-strade button.divieto_sosta_rimozione { border-left-color:#ff9900; }
+#lista-strade button.restringimento { border-left-style:dashed; }
+#lista-strade button.chiusura_transito.divieto_sosta_rimozione { border-image:linear-gradient(#E63946 50%, #ff9900 50%) 1; border-width:0 0 0 4px; border-style:solid; }
+#lista-strade strong { display:block; font-weight:600; font-size:13px; }
+#lista-strade span { display:block; font-size:11px; color:var(--leg-secondario); }
+#lista-strade span.tipo { display:flex; align-items:center; margin:2px 0; }
+#lista-strade span.misura { color:var(--leg-testo); margin-bottom:3px; }
+.nota-civici { margin:0; padding:0 14px 8px; font-size:11px; opacity:.7; }
+#vicine-elenco .misura { font-size:13px; font-weight:600; }
+.logo-ods img { display:block; height:64px; padding:4px 6px; background:rgb(255 255 255 / .9); border-radius:8px; }
+.suggerimento { pointer-events:none; z-index:2; }
+.popup-civico { min-width:220px; }
+.popup-civico > strong { padding-right:14px; line-height:1.3; }
+.popup-civico .numero-civico { display:inline-block; padding:1px 10px; border-radius:999px; background:var(--leg-velo); color:var(--leg-numero); font-weight:700; }
+.popup-civico dl { display:grid; grid-template-columns:auto 1fr; gap:5px 12px; margin:10px 0 0; padding-top:10px; border-top:1px solid var(--linea); }
+.popup-civico dt { color:var(--leg-secondario); }
+.popup-civico dd { margin:0; font-weight:600; }
+.voce-intervento, .voce-traffico { border-left:4px solid #E63946; padding-left:8px; margin:6px 0; }
+.voce-ingorgo { border-left:10px solid transparent; padding-left:8px; margin:6px 0; }
+.popup .voce-intervento > strong, .popup .voce-traffico > strong, .popup .voce-ingorgo > strong { display:block; }
+.voce-intervento.divieto_sosta_rimozione { border-left-color:#ff9900; }
+.voce-intervento.restringimento { border-left-style:dashed; }
+/* popup di una strada: con più interventi i comandi si raggiungono scorrendo. Meno di metà mappa:
+   MapLibre lo mette sopra o sotto il punto cliccato e non sposta la mappa per farcelo stare. */
+.maplibregl-popup:not(.suggerimento) .popup:not(.popup-civico) { max-height:calc(50dvh - 70px); overflow-y:auto; }
+@media (max-width:760px) {
+  .maplibregl-popup:not(.suggerimento) .popup:not(.popup-civico) { max-height:calc(50dvh - 70px - var(--barra-tab, 0px)); }
+}
+.tratto-popup { margin:4px 0 8px; }
+.tratto-popup .caselle label { font-size:13px; }
+.nota-casella button { font-size:12px; padding:2px 8px; background:var(--leg-velo); color:var(--leg-testo); border:1px solid color-mix(in srgb, var(--leg-testo) 30%, transparent); border-radius:6px; }
+.popup .tratto-popup .tenue { color:var(--leg-secondario); }
+.comandi-scheda { flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
+.comandi-scheda button { font-size:12px; padding:3px 9px; background:var(--leg-velo); color:var(--leg-testo); border:1px solid color-mix(in srgb, var(--leg-testo) 30%, transparent); border-radius:6px; }
+.comandi-scheda button:hover { background:color-mix(in srgb, var(--leg-testo) 16%, transparent); }
+@media (max-width:760px) {
+  #vicine { top:auto; left:0; right:0; bottom:var(--barra-tab); z-index:6; width:auto; max-height:45vh; border-radius:10px 10px 0 0; }
+}
+/* interruttore: una casella di controllo ridisegnata, il resto (tastiera, lettori di schermo) resta nativo */
+.interruttore { display:flex; align-items:center; gap:10px; margin-top:12px; cursor:pointer; }
+.interruttore input { appearance:none; -webkit-appearance:none; position:relative; flex:none; width:38px; height:22px; margin:0; border:1px solid var(--tenue); border-radius:11px; background:var(--linea); cursor:pointer; transition:background .15s; }
+.interruttore input::before { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--arancio); transition:transform .15s; }
+.interruttore input:checked { background:var(--arancio); border-color:var(--arancio); }
+.interruttore input:checked::before { background:#fff; transform:translateX(16px); }
+.interruttore input:focus-visible { outline:2px solid var(--meno); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { .interruttore input, .interruttore input::before { transition:none; } }
+/* guida: le regole stanno sotto #info-guida perché quelle generali di dialog, li e details non valgano qui */
+#info-guida ul { list-style:disc; padding-left:20px; margin:6px 0; }
+#info-guida ol { padding-left:22px; margin:6px 0; }
+#info-guida li { padding:2px 0; border:0; }
+#info-guida p { margin:8px 0; }
+#info-guida > details { margin:0; border-top:1px solid var(--linea); }
+#info-guida > details > summary { padding:10px 0; font-size:15px; }
+#info-guida > details[open] { padding-bottom:12px; }
+#info-guida details ul { color:inherit; }
+#info-guida dl { display:block; }
+#info-guida dt { font-weight:700; margin-top:8px; }
+#info-guida dd { margin:2px 0 0; text-align:left; font-weight:400; }
+#info-guida figure { margin:12px 0; text-align:center; }
+#info-guida figcaption { margin-top:4px; color:var(--tenue); font-size:13px; text-align:left; }
+#info-guida .ingrandisci { display:inline-block; max-width:100%; padding:0; overflow:hidden; cursor:zoom-in; line-height:0; }
+/* le schermate alte restano leggibili: si vede la parte in cima, il resto nella galleria */
+#info-guida .ingrandisci { max-height:420px; }
+#info-guida figure img { display:block; max-width:100%; height:auto; }
+.campione { display:inline-block; width:26px; height:6px; margin-right:4px; vertical-align:middle; border-radius:3px; background:#E63946; }
+.campione.divieto { background:#ff9900; }
+.campione.restringimento { background:repeating-linear-gradient(90deg, #E63946 0 7px, transparent 7px 11px); }
+#galleria { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100dvh; margin:0; padding:10px; border:0; border-radius:0; background:#12141a; color:#fff; }
+#galleria[open] { display:flex; flex-direction:column; gap:8px; }
+#galleria header { display:flex; justify-content:space-between; align-items:center; }
+#galleria button { background:var(--arancio); color:var(--su-arancio); border-color:var(--arancio); }
+#galleria-scena { flex:1; min-height:0; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-rows:minmax(0, 1fr); align-items:center; gap:8px; touch-action:pan-y pinch-zoom; }
+#galleria-riquadro { align-self:stretch; min-height:0; display:flex; justify-content:center; align-items:center; overflow:auto; }
+#galleria-immagine { max-width:100%; max-height:100%; width:auto; height:auto; user-select:none; -webkit-user-drag:none; }
+#galleria.alta #galleria-riquadro { align-items:flex-start; }
+#galleria.alta #galleria-immagine { width:min(100%, 520px); max-height:none; }
+#galleria-scena > button { width:44px; height:64px; padding:0; font-size:30px; line-height:1; }
+#galleria-testo { margin:0 auto; max-width:760px; text-align:center; font-size:14px; }
+@media (max-width:760px) {
+  #galleria-scena { grid-template-columns:1fr 1fr; grid-template-rows:minmax(0, 1fr) auto; }
+  #galleria-riquadro { grid-column:1 / -1; grid-row:1; }
+  #galleria-scena > button { grid-row:2; width:100%; height:44px; }
+}
+/* informazioni: foglio che sale dal basso, misure di palermo_dtm_5m (900px × 80vh). Il centro segue --sx e --dx
+   come #messaggio: sta fra i due pannelli laterali; il clamp lo tiene dentro lo schermo quando lo spazio è poco */
+#info { --info-largo:min(900px, 100vw); position:fixed; inset:auto auto 0 clamp(0px, calc(var(--sx) + (100vw - var(--sx) - var(--dx) - var(--info-largo)) / 2), calc(100vw - var(--info-largo))); width:var(--info-largo); max-width:none; height:80vh; max-height:80vh; margin:0; padding:0; overflow:clip; border-bottom:0; border-radius:10px 10px 0 0; box-shadow:0 -6px 40px rgb(0 0 0 / .25); }
+#info[open] { display:flex; flex-direction:column; animation:info-sale .48s cubic-bezier(.22, 1, .36, 1); }
+@keyframes info-sale { from { translate:0 100%; } to { translate:0 0; } }
+@media (prefers-reduced-motion:reduce) { #info[open] { animation:none; } }
+/* testata: titolo, riga di spiegazione, X; sotto, le schede con icona e filetto su quella attiva */
+#info > header { flex:none; align-items:flex-start; padding:16px 22px 0; }
+#info > header p { margin:2px 0 0; font-size:13px; color:var(--tenue); }
+#info > header button { display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--tenue); }
+#info > header button:hover { background:var(--surface-hover); color:var(--testo); }
+#schede-info { flex:none; display:flex; gap:4px; margin-bottom:12px; padding:8px 12px 0; border-bottom:1px solid var(--linea); }
+#schede-info button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; margin-bottom:-1px; padding:8px 10px 9px; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:var(--tenue); font-size:13px; font-weight:600; }
+#schede-info button:hover { color:var(--testo); }
+#schede-info button[aria-pressed="true"] { color:var(--testo); border-bottom-color:var(--testo); }
+#schede-info svg { flex:none; }
+/* telefono: foglio come gli altri (css/barre.css dà le tre altezze): sopra la barra, trattino, titolo piccolo,
+   schede a riquadri con l'icona sopra il nome */
+@media (max-width:760px) {
+  #info { z-index:var(--z-foglio); bottom:var(--barra-tab); border:0; border-top:1px solid var(--linea); border-radius:var(--r-lg) var(--r-lg) 0 0; box-shadow:0 -8px 28px rgb(0 0 0 / .25); }
+  #info > header { align-items:center; padding:0 8px 4px 12px; }
+  #info > header h2 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--tenue); }
+  #info > header p { display:none; }
+  #info > header button { width:32px; height:32px; }
+  #schede-info { gap:6px; margin-bottom:8px; padding:0 12px 8px; }
+  #schede-info button { flex:1; flex-direction:column; justify-content:center; gap:3px; min-height:60px; margin:0; padding:6px 2px; border:1px solid var(--linea); border-radius:var(--r-md); color:var(--testo); font-size:12px; line-height:1.1; text-align:center; }
+  #schede-info button[aria-pressed="true"] { border-color:var(--testo); background:var(--accent-soft); }
+  #schede-info svg { width:22px; height:22px; }
+  #corpo-info { padding-inline:14px; }
+  #info-cima { right:14px; bottom:10px; }
+}
+#corpo-info { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 22px 64px; }
+#corpo-info:focus { outline:none; }
+#info-cima { position:absolute; right:22px; bottom:18px; display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid var(--arancio); border-radius:50%; box-shadow:0 2px 8px rgb(0 0 0 / .25); }
+#info-cima:hover { background:var(--arancio); color:var(--su-arancio); }
+
+/* Posti auto: testo sotto la via, totale in fondo a «Strade interessate» */
+#lista-strade span.posti { color:var(--leg-testo); margin-top:3px; }
+#totale-posti { padding:0 14px 6px; font-size:12px; line-height:1.35; }
+#totale-posti div { margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid color-mix(in srgb, var(--leg-testo) 18%, transparent); }
+#vicine-elenco .posti, #elenco-interventi .posti, .popup .posti { font-size:12px; }
+
+/* «Carica da ordinanza» e voci «Da completare» */
+#importa { margin:6px 0 10px; }
+#importa > summary, #note-ordinanza > summary { cursor:pointer; font-weight:600; }
+#importa textarea { box-sizing:border-box; width:100%; padding:6px; background:var(--fondo); color:var(--testo); border:1px solid var(--linea); border-radius:6px; font:inherit; font-size:13px; }
+#importa input[type="file"] { display:block; max-width:100%; margin:4px 0 8px; }
+/* il pulsante interno del campo file segue gli altri pulsanti (regole di «button») */
+#importa input[type="file"]::file-selector-button { font:inherit; font-size:14px; padding:6px 10px; margin-right:8px; border:1px solid var(--linea); border-radius:6px; background:var(--fondo); color:var(--testo); cursor:pointer; }
+#sospesi { border:1px dashed var(--linea); border-radius:8px; padding:0 10px; margin-bottom:10px; overflow-wrap:anywhere; }
+#note-ordinanza { margin-bottom:10px; overflow-wrap:anywhere; }
+#note-ordinanza ul { padding-left:18px; margin:6px 0; font-size:13px; }
+.motivo { font-size:13px; font-weight:600; margin:3px 0; }
+.motivo::before { content:'⚠ '; }
+.errore-importa { font-size:13px; font-weight:600; background:var(--avviso); padding:6px 8px; border-radius:6px; }
+#testo-dove { overflow-wrap:anywhere; }
+#testo-dove:empty { display:none; }
+
+/* indice della guida: voci che si leggono come collegamenti */
+#indice-guida { border:1px solid var(--linea); border-radius:8px; padding:8px 10px; margin:10px 0 12px; }
+#info-guida #indice-guida ul { list-style:none; padding:0; margin:4px 0 0; }
+#info-guida #indice-guida li { padding:1px 0; }
+#indice-guida li > button { border:0; background:none; padding:4px 0; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+#indice-guida details { margin:0 0 2px 14px; font-size:13px; }
+#indice-guida details summary { cursor:pointer; color:var(--tenue); }
+#info-guida #indice-guida details ul { margin:0 0 4px 12px; }
+.torna-indice { display:block; margin:10px 0 0 auto; font-size:13px; }
+
+/* «Cerca»: barra sulla mappa, in basso al centro; i suggerimenti salgono */
+#barra-cerca { position:absolute; z-index:3; left:50%; bottom:12px; transform:translateX(-50%); width:min(clamp(240px, calc(100% - 640px), 460px), calc(100% - 16px)); font:14px/1.45 Montserrat,system-ui,sans-serif; color:var(--testo); text-align:left; }
+.campo-barra { display:flex; align-items:center; gap:6px; padding:4px 5px 4px 14px; background:var(--fondo); border:1px solid var(--linea); border-radius:999px; box-shadow:0 6px 22px rgb(0 0 0 / .28); }
+.campo-barra:focus-within { outline:2px solid var(--meno); outline-offset:1px; }
+.campo-barra > svg { flex:none; color:var(--tenue); }
+#barra-cerca-testo { flex:1; min-width:0; padding:7px 2px; border:0; outline:0; background:transparent; color:var(--testo); text-overflow:ellipsis; }
+.campo-barra button { position:relative; flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:transparent; }
+.campo-barra button:hover { background:color-mix(in srgb, var(--testo) 10%, var(--fondo)); }
+.campo-barra #barra-cerca-filtri { background:var(--arancio); color:var(--su-arancio); border-color:var(--arancio); }
+.campo-barra #barra-cerca-filtri[aria-expanded="true"] { box-shadow:0 0 0 3px rgb(255 153 0 / .4); }
+#barra-cerca-conta { position:absolute; top:-5px; right:-5px; min-width:18px; padding:0 4px; border-radius:999px; background:#f5b700; color:#1d2228; font-size:11px; font-weight:700; line-height:18px; }
+#barra-cerca-menu { position:absolute; left:0; right:0; bottom:calc(100% + 8px); max-height:min(380px, 55vh); overflow-y:auto; margin:0; padding:4px 0; list-style:none; background:var(--fondo); border:1px solid var(--linea); border-radius:12px; box-shadow:0 10px 30px rgb(0 0 0 / .3); }
+#barra-cerca-menu li { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:6px 14px; cursor:pointer; }
+#barra-cerca-menu li small { flex:none; max-width:45%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--tenue); }
+#barra-cerca-menu li[role="option"]:hover, #barra-cerca-menu li[aria-selected="true"] { background:color-mix(in srgb, var(--testo) 10%, var(--fondo)); box-shadow:inset 4px 0 0 #f5b700; }
+#barra-cerca-menu li.gruppo { padding-top:8px; cursor:default; color:var(--tenue); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+
+/* tab «Cerca»: campi con menu in flusso, perché il pannello scorre e taglierebbe un riquadro sovrapposto */
+.campo-cerca label { margin-top:6px; font-size:13px; }
+.riga-campo { display:flex; gap:4px; margin-top:2px; }
+.riga-campo input { flex:1; min-width:0; text-overflow:ellipsis; }
+.togli-campo { flex:none; padding:4px 10px; }
+.lista-cerca { max-height:240px; overflow-y:auto; margin-top:3px; border:1px solid var(--linea); border-radius:6px; }
+.voce-cerca { display:flex; justify-content:space-between; gap:8px; padding:6px 8px; font-size:13px; cursor:pointer; }
+.voce-cerca .conta { flex:none; max-width:45%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--tenue); }
+.voce-cerca:hover, .voce-cerca[aria-selected="true"] { background:color-mix(in srgb, var(--testo) 10%, var(--fondo)); box-shadow:inset 4px 0 0 #f5b700; }
+.nota-lista { padding:6px 8px; color:var(--tenue); font-size:13px; }
+#cerca-azzera { width:100%; margin-top:12px; }
+.conta-cerca { margin:10px 0 0; font-weight:600; }
+.schede-dati .apri-esito { width:auto; margin:2px 0 6px; padding:3px 10px; border:1px solid var(--linea); border-radius:6px; font-size:13px; }
+
+/* telefono: niente barra sulla mappa; sta in cima al foglio «Cerca», con i suggerimenti nel flusso */
+@media (max-width:760px) {
+  #barra-cerca { position:static; width:auto; margin:8px 0; transform:none; }
+  .campo-barra { min-height:44px; box-shadow:none; }
+  .campo-barra #barra-cerca-filtri { display:none; }
+  #barra-cerca-menu { position:static; max-height:none; margin-top:6px; box-shadow:none; }
+}
+/* link da copiare a mano, quando condivisione e copia sono negate */
+#copia-link { width:min(460px, calc(100vw - 32px)); padding:16px; border:1px solid var(--linea); border-radius:12px; background:var(--fondo); color:var(--testo); }
+#copia-link h2 { margin:0 0 6px; font-size:16px; }
+#copia-link input { box-sizing:border-box; width:100%; margin:8px 0 12px; }
+#copia-link form { display:flex; justify-content:flex-end; }
+/* avvisi in basso: consenso alle statistiche e invito a installare l'app */
+.avviso-basso { position:fixed; z-index:20; left:50%; bottom:16px; transform:translateX(-50%); box-sizing:border-box; width:min(440px, calc(100vw - 24px)); padding:12px 16px; background:#25262b; color:#fff; border:2px solid #fff; border-radius:14px; box-shadow:0 6px 24px rgb(0 0 0 / .35); }
+.avviso-basso p { margin:0 0 10px; font-size:13px; line-height:1.45; }
+.avviso-basso-azioni { display:flex; justify-content:flex-end; gap:8px; }
+.avviso-basso-azioni button { min-height:36px; padding:6px 20px; background:transparent; color:#fff; border:2px solid #fff; border-radius:999px; font-weight:600; }
+.avviso-basso-azioni button.primario { background:var(--arancio); color:var(--su-arancio); border-color:#fff; }
+.avviso-basso .come-link { padding:0; border:0; background:none; color:inherit; font:inherit; text-decoration:underline; }
+@media (max-width:760px) {
+  .avviso-basso { bottom:calc(var(--barra-tab, 60px) + 8px); }
+  /* mentre si legge l'informativa il foglio resta libero */
+  body[data-foglio="info"] .consenso { display:none; }
+}
+#info-privacy h3 { margin:14px 0 4px; font-size:14px; }
+#info-privacy table { width:100%; border-collapse:collapse; font-size:12px; }
+#info-privacy th, #info-privacy td { padding:5px 6px; border:1px solid var(--linea); text-align:left; vertical-align:top; }

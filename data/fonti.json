@@ -1,0 +1,43 @@
+{
+ "nota": "Dati raccolti il 26/11/2026. Dove la licenza è «da verificare» va controllata prima di ripubblicare.",
+ "gruppi": [
+  {"titolo": "Rete stradale", "fonti": [
+   {"nome": "Strade, sensi di marcia e classi (OpenStreetMap)", "ente": "© contributori OpenStreetMap, via Overpass", "anno": "estrazione del 26/11/2026", "uso": "Rete su cui si calcola il traffico. Velocità, corsie e capacità sono in gran parte valori predefiniti per classe.", "licenza": "ODbL", "url": "https://www.openstreetmap.org/copyright"},
+   {"nome": "Perimetro ZTL", "ente": "progetto Rete-Stradale", "anno": "", "uso": "Solo segnalazione degli archi in ZTL; la ZTL non è modellata.", "licenza": "da verificare"}
+  ]},
+  {"titolo": "Spostamenti", "fonti": [
+   {"nome": "Matrice del pendolarismo per sezione di censimento", "ente": "ISTAT", "anno": "2011", "uso": "Origini e destinazioni di lavoro e studio.", "licenza": "ISTAT CC BY", "url": "https://www.istat.it/storage/cartografia/matrici_pendolarismo/matrici-pendolarismo-sezione-censimento-2011.zip"},
+   {"nome": "Matrice del pendolarismo con mezzo e orario di uscita", "ente": "ISTAT", "anno": "2011", "uso": "Quota di chi guida l'auto e quota nell'ora di punta.", "licenza": "ISTAT CC BY", "url": "https://www.istat.it/storage/cartografia/matrici_pendolarismo/matrici_pendolarismo_2011.zip"},
+   {"nome": "Matrici del pendolarismo per lavoro e per studio, tra comuni", "ente": "ISTAT (esploradati, MATRICE_PEND)", "anno": "2021", "uso": "Riscalatura dei totali del 2011.", "licenza": "ISTAT CC BY 4.0", "url": "https://esploradati.istat.it"}
+  ]},
+  {"titolo": "Territorio", "fonti": [
+   {"nome": "Basi territoriali: sezioni di censimento", "ente": "ISTAT", "anno": "2011", "uso": "Zone di partenza e arrivo degli spostamenti.", "licenza": "ISTAT CC BY"},
+   {"nome": "Sezioni di censimento con residenti", "ente": "ISTAT", "anno": "2021", "uso": "Residenti per circoscrizione, quartiere e UPL.", "licenza": "ISTAT CC BY"},
+   {"nome": "Numeri civici (ANNCSU, archivio nazionale dei numeri civici e delle strade urbane)", "ente": "da assi_stradali_gb.gpkg, progetto DigitalTwin", "anno": "", "uso": "Numeri in mappa dallo zoom 16 e intervalli di civici, indicativi, mostrati per i tratti degli interventi.", "licenza": "da verificare"},
+   {"nome": "Confini di UPL, quartieri e circoscrizioni", "ente": "progetto DigitalTwin", "anno": "", "uso": "Confini sulla mappa; quartieri e circoscrizioni sono ottenuti unendo le UPL.", "licenza": "da verificare"}
+  ]},
+  {"titolo": "Controllo del modello e scenari di esempio", "fonti": [
+   {"nome": "PGTU di Palermo, indagini sul traffico", "ente": "Comune di Palermo", "anno": "conteggi 2009", "uso": "Solo confronto con il modello, che non è calibrato.", "licenza": "da verificare"},
+   {"nome": "Vie interessate da lavori", "ente": "progetto strade", "anno": "2026", "uso": "Geometria di via D'Ossuna nell'esempio. Il file non indica date né tipo di intervento.", "licenza": "da verificare"}
+  ]},
+  {"titolo": "Sosta", "fonti": [
+   {"nome": "Ordinanze dirigenziali n. 1461–1466 del 10/08/2026: stalli blu via per via", "ente": "Comune di Palermo, pubblicate da AMAT", "anno": "2026", "uso": "Posti blu sui tratti degli interventi: abbinati 9.236 su 10.272. Il nuovo regime entra in vigore via per via, a segnaletica completata.", "licenza": "da verificare", "url": "https://www.amat.pa.it/zone-blu/"},
+   {"nome": "Perimetro della zona F", "ente": "mappa uMap «Palermo, nuove zone blu», opendatasicilia.it", "anno": "2023", "uso": "Solo per dire dove manca l’elenco per via.", "licenza": "da verificare", "url": "https://umap.openstreetmap.fr/it/map/palermo-nuove-zone-blu-di-tariffazione-della-sosta_865515"}
+  ]},
+  {"titolo": "Mappe di base", "fonti": [
+   {"nome": "OpenStreetMap (tile standard)", "ente": "© contributori OpenStreetMap", "anno": "", "uso": "Base facoltativa. I server di tile hanno proprie condizioni d'uso.", "licenza": "ODbL (dati); condizioni d'uso dei tile da verificare", "url": "https://operations.osmfoundation.org/policies/tiles/"},
+   {"nome": "Satellite World Imagery", "ente": "© Esri, Maxar, Earthstar Geographics", "anno": "", "uso": "Base facoltativa, anche nelle stampe.", "licenza": "da verificare", "url": "https://www.esri.com/en-us/legal/terms/full-master-agreement"},
+   {"nome": "Carta Tecnica Comunale (CTC 1:2.000, 1:500, CSG 1989)", "ente": "Comune di Palermo, raster pubblicati da PalermoHub", "anno": "1989–2007", "uso": "Basi facoltative, anche nelle stampe.", "licenza": "da verificare"},
+   {"nome": "Carta Tecnica Regionale 1:10.000", "ente": "Regione Siciliana, raster pubblicati da PalermoHub", "anno": "2012/13", "uso": "Base facoltativa, anche nelle stampe.", "licenza": "da verificare"}
+  ]},
+  {"titolo": "Decifra la PA", "fonti": [
+   {"nome": "«Decifra la PA», dall'app «in due tocchi»", "ente": "Andrea Borruso (github.com/aborruso)", "anno": "", "uso": "Autore della funzione: da lì sono adattate le istruzioni preparate nel tab «Decifra la PA», ripreso dall'app «Chiedilo a Pinuzza».", "licenza": "MIT", "url": "https://github.com/aborruso/in_due_tocchi"},
+   {"nome": "Ordinanze Ufficio Traffico e Mobilità", "ente": "Comune di Palermo", "anno": "dal 2026", "uso": "Elenco delle ordinanze del tab «Decifra la PA»: solo etichette e indirizzi dei PDF, raccolti dalle notizie del sito. Non è un elenco ufficiale e può non essere completo.", "licenza": "da verificare", "url": "https://www.comune.palermo.it/"}
+  ]},
+  {"titolo": "Mappa e software", "fonti": [
+   {"nome": "Sfondo cartografico Positron / Dark Matter", "ente": "© CARTO, dati © contributori OpenStreetMap", "anno": "", "uso": "Sfondo della mappa.", "licenza": "condizioni d'uso di CARTO", "url": "https://carto.com/attributions"},
+   {"nome": "MapLibre GL JS 4.7.1", "ente": "MapLibre", "anno": "", "uso": "Disegno della mappa.", "licenza": "BSD-3-Clause", "url": "https://maplibre.org"},
+   {"nome": "AequilibraE 1.7.2", "ente": "AequilibraE", "anno": "", "uso": "Assegnazione del traffico all'equilibrio (funzione BPR).", "licenza": "vedi progetto", "url": "https://www.aequilibrae.com"}
+  ]}
+ ]
+}

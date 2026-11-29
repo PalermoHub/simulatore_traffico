@@ -1,0 +1,91 @@
+{
+ "domanda": {
+  "zone": 2821,
+  "zone_fini_area_test": 351,
+  "coppie_od": 175902,
+  "veicoli_ora": 51502,
+  "controllo_interni_palermo_veicoli_ora": 48444,
+  "atteso_interni_palermo": 48519,
+  "intrazonali_scartati_veicoli_ora": 6592,
+  "persone_2011_destinazione_non_localizzata_ridistribuite": 39952,
+  "persone_2011_origine_non_localizzata_scartate": 0,
+  "persone_2011_con_estremo_fuori_dai_9_comuni_scartate": 51264
+ },
+ "confronto_pgtu": {
+  "punti": 10,
+  "rapporto_mediano": 0.24,
+  "correlazione_ranghi": 0.54,
+  "entro_fattore_2": 1
+ },
+ "fasce": [
+  {
+   "id": "punta_mattina",
+   "nome": "punta mattina",
+   "inizio": "07:15",
+   "fine": "08:15",
+   "andata": 1.0,
+   "ritorno": 0.0,
+   "ipotesi": false
+  },
+  {
+   "id": "mattina",
+   "nome": "mattina",
+   "inizio": "08:15",
+   "fine": "12:30",
+   "andata": 0.35,
+   "ritorno": 0.1,
+   "ipotesi": true
+  },
+  {
+   "id": "pranzo",
+   "nome": "pranzo",
+   "inizio": "12:30",
+   "fine": "15:00",
+   "andata": 0.15,
+   "ritorno": 0.5,
+   "ipotesi": true
+  },
+  {
+   "id": "pomeriggio",
+   "nome": "pomeriggio",
+   "inizio": "15:00",
+   "fine": "17:30",
+   "andata": 0.25,
+   "ritorno": 0.3,
+   "ipotesi": true
+  },
+  {
+   "id": "punta_sera",
+   "nome": "punta sera",
+   "inizio": "17:30",
+   "fine": "20:00",
+   "andata": 0.1,
+   "ritorno": 0.75,
+   "ipotesi": true
+  },
+  {
+   "id": "sera",
+   "nome": "sera",
+   "inizio": "20:00",
+   "fine": "22:00",
+   "andata": 0.05,
+   "ritorno": 0.35,
+   "ipotesi": true
+  },
+  {
+   "id": "notte",
+   "nome": "notte",
+   "inizio": "22:00",
+   "fine": "07:15",
+   "andata": 0.08,
+   "ritorno": 0.05,
+   "ipotesi": true
+  }
+ ],
+ "fattori_giorno": {
+  "feriale": 1.0,
+  "sabato": 0.7,
+  "festivo": 0.45
+ },
+ "fattore_divieto_sosta": 1.05
+}
