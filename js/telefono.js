@@ -5,7 +5,7 @@ const VOCI_TELEFONO = [
   ['mappa', 'Mappa', '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'],
   ['configura', 'Analizza', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>'],
   ['strati', 'Strumenti', '<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.8 17.2a2.1 2.1 0 0 0 3 3l5.7-5.7a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.8-.8-.8-2.8z"/>'],
-  ['risultati', 'Risultati', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ['risultati', 'Traffico', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ['menu', 'Menu', '<path d="M4 7h16M4 12h16M4 17h16"/>'],
 ];
 const VOCI_MENU = [

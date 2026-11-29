@@ -250,7 +250,7 @@ function rigaEvento(e) {
   b.addEventListener('click', () => { disegnaCerca(e.archi); if (e.archi.length) inquadra(e.archi); });
   li.append(b);
   if (e.calcolato) {
-    const apri = nuovo('button', 'Apri i risultati', 'apri-esito');
+    const apri = nuovo('button', 'Vedi il traffico', 'apri-esito');
     apri.type = 'button';
     apri.addEventListener('click', () => {
       disegnaCerca([]);

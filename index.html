@@ -305,13 +305,13 @@
     </div>
     <ul id="barra-cerca-menu" role="listbox" aria-label="Suggerimenti" hidden></ul>
   </div>
-  <aside id="pannello-dx" class="pannello" aria-label="Risultati e ricerca">
+  <aside id="pannello-dx" class="pannello" aria-label="Traffico e ricerca">
     <div class="corpo-pannello" id="corpo-dx">
     <div id="dx-risultati" class="sezione-dx">
     <p id="sola-lettura" class="avviso" hidden>Sola lettura: il server di calcolo non risponde, quindi non si possono programmare né calcolare eventi. In locale avviare <code>.venv/bin/python -I scripts/server.py</code>.</p>
-    <header><h2>Risultati</h2></header>
+    <header><h2>Traffico</h2></header>
     <section id="scheda-risultati">
-      <label for="quale">Evento calcolato</label>
+      <label for="quale">Traffico calcolato per l’evento</label>
       <select id="quale"></select>
       <div id="corpo-risultati" hidden>
         <p id="avviso-superato" class="avviso" hidden>L'evento è stato modificato dopo questo calcolo.</p>
@@ -346,8 +346,8 @@
       <div id="corpo-cerca"></div>
     </div>
     </div>
-    <nav id="barra-dx" class="barra-lato" aria-label="Risultati e ricerca">
-      <button type="button" class="tab-lato" id="linguetta-dx" data-tab-dx="risultati" aria-controls="dx-risultati" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Risultati</span></button>
+    <nav id="barra-dx" class="barra-lato" aria-label="Traffico e ricerca">
+      <button type="button" class="tab-lato" id="linguetta-dx" data-tab-dx="risultati" aria-controls="dx-risultati" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Traffico</span></button>
       <button type="button" class="tab-lato" id="btn-tab-cerca" data-tab-dx="cerca" aria-controls="dx-cerca" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Cerca</span></button>
     </nav>
   </aside>
@@ -500,7 +500,7 @@
           <li>Il confronto tra «prima» e «con l’evento» serve per orientarsi e per decidere dove controllare meglio. Non basta per decidere da solo, e anche le differenze non sono verificate sul campo.</li>
         </ul>
         <figure><img src="img/guida/panoramica.jpg" width="1500" height="920" loading="lazy" alt="Pagina intera: a sinistra la configurazione, al centro la mappa con le strade chiuse in rosso e i divieti di sosta in arancio">
-          <figcaption>La pagina: a sinistra si configura l’evento, al centro c’è la mappa. Il pannello «Risultati» si apre da destra.</figcaption></figure>
+          <figcaption>La pagina: a sinistra si configura l’evento, al centro c’è la mappa. Il pannello «Traffico» si apre da destra.</figcaption></figure>
       </details>
 
       <details><summary>2. Com’è fatta la pagina</summary>
@@ -509,14 +509,14 @@
           <li><strong>Decifra la PA</strong> (nel pannello sinistro): incolli il link o il testo di un avviso o di un bando e la pagina prepara le istruzioni da dare a un assistente AI, perché lo spieghi in italiano semplice. Per le ordinanze sul traffico l’AI prepara anche i dati da caricare in «Analizza strade» (sezione 9). La pagina non chiama nessuna AI.</li>
           <li><strong>Cerca</strong> (barra in basso al centro della mappa, tasto <kbd>/</kbd>; sul telefono: «Menu», poi «Cerca»): scrivi una via, «via e numero» per un civico, un territorio, un evento o il numero di un’ordinanza. Il pulsante accanto alla barra, o la linguetta «Cerca» a destra, apre i filtri: circoscrizione, quartiere, UPL, via, civico, evento, causa, tipo di intervento, tipo di strada, ZTL. Ogni filtro offre solo ciò che è compatibile con gli altri. Le strade trovate si evidenziano in giallo. Cercare non modifica l’evento che stai preparando. La <strong>✕</strong> nella barra azzera tutto.</li>
           <li><strong>Mappa al centro</strong>: si sposta trascinando. Con <strong>+</strong> e <strong>−</strong> si ingrandisce; il pulsante con la casa torna su Palermo; la <strong>i</strong> apre questa finestra; il pulsante con la luna o il sole passa dal tema scuro a quello chiaro, per la pagina e per la mappa. All’avvio il tema è chiaro; la scelta resta salvata nel browser.</li>
-          <li><strong>Pannello a destra («Risultati»)</strong>: qui leggi che cosa ha calcolato il modello.</li>
-          <li>Le <strong>linguette</strong> «Analizza strade», «Risultati» e «Cerca» aprono e chiudono i pannelli. Sul telefono se ne vede uno alla volta.</li>
+          <li><strong>Pannello a destra («Traffico»)</strong>: qui leggi che cosa ha calcolato il modello.</li>
+          <li>Le <strong>linguette</strong> «Analizza strade», «Traffico» e «Cerca» aprono e chiudono i pannelli. Sul telefono se ne vede uno alla volta.</li>
           <li><strong>Strade interessate</strong>, in alto sulla mappa: elenco delle vie con un intervento. In cima c’è la strada oggetto dell’evento (quella del primo intervento inserito), poi le altre in ordine alfabetico. Per ogni tratto dà la lunghezza e i civici da… a…: sono il numero più basso e il più alto trovati sul tratto. Un clic porta la mappa sulla via.</li>
           <li><strong>Opzioni mappa</strong> (nel pannello sinistro): mostra circoscrizioni, quartieri o UPL e le frecce dei sensi unici, visibili da vicino. Le frecce vengono da OpenStreetMap e non sono verificate sul posto.</li>
           <li><strong>Numeri civici</strong>: compaiono in mappa dallo zoom 16. Vengono da ANNCSU, la posizione è indicativa; dove sono fitti se ne vede solo una parte, avvicinando la mappa ne compaiono altri. Un clic su un numero mostra via, civico, circoscrizione, quartiere e UPL. All’inizio sono attivi: si spengono con l’interruttore in «Opzioni mappa».</li>
           <li>Un <strong>clic su una strada</strong> apre la sua scheda; sulle strade colorate o con un intervento basta anche passarci sopra con il mouse.</li>
         </ul>
-        <p><strong>Sul sito</strong> si compone un evento e si vedono chiusure, divieti, orari e posti auto; il traffico non si calcola e «Carica da ordinanza» non c’è. Gli eventi restano solo nel tuo browser: per conservarli o passarli a qualcuno usa <strong>«Scarica file»</strong> e <strong>«Apri file»</strong>. Un evento pubblicato si apre sulle chiusure; se ha un traffico già calcolato lo mostri con il pulsante nel pannello Risultati. Il calcolo richiede il programma acceso sul computer.</p>
+        <p><strong>Sul sito</strong> si compone un evento e si vedono chiusure, divieti, orari e posti auto; il traffico non si calcola e «Carica da ordinanza» non c’è. Gli eventi restano solo nel tuo browser: per conservarli o passarli a qualcuno usa <strong>«Scarica file»</strong> e <strong>«Apri file»</strong>. Un evento pubblicato si apre sulle chiusure; se ha un traffico già calcolato lo mostri con il pulsante nel pannello Traffico. Il calcolo richiede il programma acceso sul computer.</p>
       </details>
 
       <details><summary>3. Configurare l’evento, passo per passo</summary>
@@ -648,7 +648,7 @@
           <li><strong>Calcola…</strong> non parte subito: mostra quante ore e quante «situazioni diverse» ci sono, quante <strong>assegnazioni</strong> servono e quanto tempo ci vuole.</li>
           <li><strong>Avvia il calcolo</strong> salva l’evento e comincia. «Non ora» chiude senza fare nulla.</li>
           <li>Una barra mostra l’avanzamento. <strong>Annulla il calcolo</strong> lo ferma; le parti già finite restano in memoria.</li>
-          <li>Alla fine si apre il pannello «Risultati».</li>
+          <li>Alla fine si apre il pannello «Traffico».</li>
         </ol>
         <p><strong>Che cos’è un’assegnazione?</strong> È una prova completa: il modello distribuisce tutte le auto sulle strade. Ne servono diverse perché il traffico cambia secondo la fascia oraria, il tipo di giorno e quali chiusure sono attive. Ognuna dura circa 3 minuti. Quelle già fatte non si ripetono.</p>
         <p>Se un campo manca, viene bordato di rosso e un messaggio dice che cosa fare. Se modifichi l’evento dopo il calcolo, i risultati sono vecchi: un avviso lo segnala e bisogna ricalcolare.</p>
@@ -729,10 +729,10 @@
         <p>La fascia larga e trasparente è un <strong>ingorgo dovuto all’evento</strong>. Resta uguale in tutte e tre le viste, <strong>anche in «Prima»</strong>: lì indica dove l’evento creerà o peggiorerà l’ingorgo, non un ingorgo che c’era già in quel punto. Si può spegnere dalla legenda.</p>
       </details>
 
-      <details><summary>7. Leggere il pannello Risultati</summary>
+      <details><summary>7. Leggere il pannello Traffico</summary>
         <p>Si legge dall’alto verso il basso.</p>
-        <figure><img src="img/guida/risultati.jpg" width="1500" height="920" loading="lazy" alt="Pagina con il pannello Risultati aperto a destra e le due legende sulla mappa">
-          <figcaption>I risultati: pannello a destra, legenda del traffico a sinistra, legenda dell’evento a destra.</figcaption></figure>
+        <figure><img src="img/guida/risultati.jpg" width="1500" height="920" loading="lazy" alt="Pagina con il pannello Traffico aperto a destra e le due legende sulla mappa">
+          <figcaption>Il traffico calcolato: pannello a destra, legenda del traffico a sinistra, legenda dell’evento a destra.</figcaption></figure>
         <h3>Evento calcolato e Momento</h3>
         <p>L’evento è diviso in <strong>momenti</strong>: pezzi di tempo in cui orario, tipo di giorno e chiusure restano uguali. Il pannello si apre sul <strong>momento peggiore</strong>: quello in cui l’evento <strong>aggiunge</strong> più ingorgo, non per forza quello con più traffico. «Intero evento» mostra la media delle ore calcolate.</p>
         <p>Sotto compaiono gli avvisi: leggili. «Domanda ipotizzata» vuol dire che il traffico di partenza di quell’orario è inventato per ipotesi. «Nel rumore» (solo divieto di sosta) vuol dire che il calcolo non distingue l’effetto: <strong>non</strong> vuol dire che non ci saranno disagi. «Non calcolata» vuol dire che per quel momento non c’è un risultato.</p>

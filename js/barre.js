@@ -1,5 +1,5 @@
 'use strict';
-/* Le due barre a icone. A sinistra un tab per sezione (una sola aperta); a destra il solo «Risultati». */
+/* Le due barre a icone. A sinistra un tab per sezione (una sola aperta); a destra il solo «Traffico». */
 let tabCorrente = 'configura';
 const tabAttivo = () => tabCorrente;
 
