@@ -299,7 +299,7 @@ function mostraChiusure() {
   };
   const righe = [
     ...(quando ? [`Inizio: ${quando.inizio}. Fine: ${quando.fine}.`,
-      `Durata${quando.continuo ? '' : ' in tutto (non continuativa)'}: ${durataLeggibile(quando.ore).valore} ${durataLeggibile(quando.ore).unita}.`] : []),
+      `Durata${quando.continuo ? '' : ' in tutto (non continuativa)'}: ${durataLeggibile(quando.ore).valore} ${durataLeggibile(quando.ore).unita === 'ore' ? 'h' : 'giorni'}.`] : []),
     [...quante('chiusura_transito', 'strada chiusa', 'strade chiuse'),
       ...quante('divieto_sosta_rimozione', 'strada con divieto di sosta', 'strade con divieto di sosta'),
       ...quante('restringimento', 'strada ristretta', 'strade ristrette')].join(' · '),
