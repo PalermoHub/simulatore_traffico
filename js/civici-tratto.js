@@ -4,10 +4,10 @@
 
 const CAPI_CIVICI = { dal: 'di partenza', al: 'di arrivo' };
 
-/* Posizione, nell'elenco ANNCSU, della via che in rete si chiama `nomeRete`; null se il nome non coincide. */
+/* Posizione, nell'elenco ANNCSU, della via che in rete si chiama `nomeRete`; null se il nome non coincide
+   in nessuna delle grafie note. */
 function viaAnncsu(dati, nomeRete) {
-  const cercato = piano(nomeRete);
-  const k = dati.vie.findIndex((v) => piano(v) === cercato);
+  const k = dati.vie.findIndex((v) => stessaGrafia(v, nomeRete));
   return k < 0 ? null : k;
 }
 
@@ -54,7 +54,7 @@ function civicoCliccato(punto) {
   if (!f) return null;
   const { n, via } = f.properties;
   const [lon, lat] = f.geometry.coordinates;
-  const inRete = vieInRete().find((v) => piano(v.nome) === piano(via));
+  const inRete = vieInRete().find((v) => stessaGrafia(v.nome, via));
   return { n, via, lon, lat, nomeRete: inRete ? inRete.nome : null };
 }
 

@@ -36,6 +36,13 @@ function problemiBozza() {
     if (!cap && !vel) [$('capacita'), $('velocita')].forEach((el) => aggiungi(el, 'per il restringimento indica capacità o velocità'));
     else if (cap && (Number(cap) < 10 || Number(cap) > 90)) aggiungi($('capacita'), 'la capacità che resta va da 10 a 90%');
   }
+  return [...problemi, ...problemiPeriodi()];
+}
+
+/* Cosa non va in «c. Quando»; vale per un intervento e per un disegno. */
+function problemiPeriodi() {
+  const problemi = [];
+  const aggiungi = (el, testo) => problemi.push({ el, testo });
   if (!periodi.length) aggiungi($('blocco-quando'), 'aggiungi almeno un periodo in «Quando»');
   periodi.forEach((p, n) => {
     const box = $('periodi').children[n];
@@ -63,8 +70,11 @@ function problemiEvento() {
   if (tratto) {
     problemi.push(...problemiBozza(),
       { el: $('salva-intervento'), testo: `c’è un intervento non ancora aggiunto: premi «${$('salva-intervento').textContent}» oppure «Svuota»` });
+  } else if (bozzaDisegno.linea.length) {
+    problemi.push({ el: $('salva-intervento'), testo: `c’è un disegno non ancora aggiunto: premi «${$('salva-intervento').textContent}» oppure «Svuota»` });
   } else if (!evento.interventi.length && !sospesi) {
-    problemi.push({ el: $('editore'), testo: 'aggiungi almeno un intervento' });
+    problemi.push({ el: $('editore'), testo: evento.disegni?.length
+      ? 'il calcolo usa solo le strade della rete: i disegni non bastano, aggiungi almeno un intervento' : 'aggiungi almeno un intervento' });
   }
   return problemi;
 }

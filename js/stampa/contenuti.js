@@ -75,20 +75,25 @@ export function contenutiStampa() {
   const tutti = ev ? interventiMostrati() : [];
   const mostrati = tutti.filter((iv) => !tipiNascosti.has(iv.tipo));
   const punti = (ev && ev.punti) || [];
+  const disegni = ev ? disegniMostrati().filter((d) => !tipiNascosti.has(d.tipo)) : [];
+  const voci = [...mostrati, ...disegni.map(comeVoce)];
 
   let sottotitolo = '';
   if (risultato) {
     const momento = ($('fetta').selectedOptions[0]?.textContent ?? '').replace(' · momento peggiore', '');
     sottotitolo = `${momento} · vista: ${NOMI_VISTA[vista]}`;
-  } else if (ev && ev.interventi.length) sottotitolo = `Strade interdette · ${ev.causa}`;
+  } else if (ev && (ev.interventi.length || ev.disegni?.length)) sottotitolo = `Strade interdette · ${ev.causa}`;
 
   // inizio, fine e durata riguardano l'evento intero e si stampano sempre
   const r = ev ? riepilogo(eventoIntero()) : null;
+  const causa = motivoCausa(causaMostrata());
+  const motivo = causa ? `Motivo: ${causa}` : '';
   const quando = r ? { titolo: 'Quando', info: {
     inizio: r.inizio, fine: r.fine, durata: `${decimale(r.ore)}H`, durataNome: r.continuo ? 'durata' : 'ore in tutto',
     strade: new Set(eventoIntero().map((iv) => iv.via)).size,
-    nota: [r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: l’elenco riporta le vie, non i singoli orari.' : ''].filter(Boolean).join(' '),
+    nota: [motivo && `${motivo}.`, r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: l’elenco riporta le vie, non i singoli orari.' : ''].filter(Boolean).join(' '),
   }, voci: [
+    ...(motivo ? [{ testo: motivo }] : []),
     { testo: `Inizio: ${r.inizio}` }, { testo: `Fine: ${r.fine}` },
     { testo: `Durata: ${decimale(r.ore)} ore${r.continuo ? '' : ' in tutto'}` },
     ...(r.continuo ? [] : [{ testo: 'Non continuativo', nota: true }]),
@@ -96,16 +101,18 @@ export function contenutiStampa() {
   ] } : null;
 
   const legende = [];
-  const tipi = Object.keys(TIPI_BREVI).filter((t) => mostrati.some((iv) => iv.tipo === t));
+  const tipi = Object.keys(TIPI_BREVI).filter((t) => voci.some((iv) => iv.tipo === t));
   const vociEvento = [
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
+    ...(disegni.length ? [{ testo: 'disegnato a mano (fuori dal calcolo): puntinato bianco',
+      simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
     ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
   ];
   if (vociEvento.length) legende.push({ titolo: 'Evento', voci: vociEvento });
   if (risultato && App.mostrato) legende.push(riquadroTraffico());
 
   const oggetto = ((ev && eventoIntero()[0]) || {}).via;
-  const strade = raggruppaVie(mostrati, oggetto).map((v) => {
+  const strade = raggruppaVie(voci, oggetto).map((v) => {
     const [dettaglio, ...altri] = dettaglioVia(v);
     const tratti = [...v.tratti.values()].map((t) => ({ tipi: [...t.tipi], nomi: [...t.tipi].map((x) => TIPI[x]), misura: t.misura }));
     return { nome: v.nome, dettaglio, ...(altri.length ? { altri } : {}), tratti };
@@ -128,7 +135,8 @@ export function areaStrade(conTraffico = false) {
     Object.entries(App.mostrato.archi).forEach(([i, [prima, dopo]]) => { if (Math.abs(dopo - prima) >= soglia) indici.add(Number(i)); });
     (App.mostrato.ingorghi ?? []).forEach((g) => g.archi.forEach((i) => indici.add(i)));
   }
-  const punti = [...indici].flatMap((i) => App.rete.features[i].geometry.coordinates);
+  const punti = [...[...indici].flatMap((i) => App.rete.features[i].geometry.coordinates),
+    ...disegniMostrati().filter((d) => !tipiNascosti.has(d.tipo)).flatMap((d) => d.linea)];
   if (!punti.length) return null;
   return punti.reduce(([o, s, e, n], [x, y]) => [Math.min(o, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [180, 90, -180, -90]);
 }

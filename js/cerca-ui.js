@@ -186,10 +186,7 @@ function creaCampo(dim, nome, vuoto) {
   };
   const riempi = () => {
     const scritto = campo.value === testoScelto(dim) ? '' : piano(campo.value);
-    const tutte = vociCampo(dim).filter(([, testo]) => {
-      const parole = piano(testo).split(' ');
-      return !scritto || scritto.split(' ').every((c) => parole.some((p) => p.startsWith(c)));
-    });
+    const tutte = vociCampo(dim).filter(([, testo]) => !scritto || corrisponde(testo, scritto));
     voci = tutte.slice(0, VOCI_IN_LISTA);
     indicata = -1;
     lista.replaceChildren(...voci.map(([, testo, conta], n) => {

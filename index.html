@@ -112,8 +112,20 @@
           <button type="button" data-modalita="tratto" aria-pressed="false">Tratto</button>
           <button type="button" data-modalita="punto" aria-pressed="false">Punto</button>
           <button type="button" data-modalita="civici" aria-pressed="false">Civici</button>
+          <button type="button" data-modalita="disegno" aria-pressed="false">Disegno</button>
         </div>
         <p id="nota-modalita" class="tenue"></p>
+        <fieldset id="taglio" class="scelta-taglio" hidden>
+          <legend class="piccola">Il tratto arriva</legend>
+          <label><input type="radio" name="taglio" value="incroci" checked> Fino agli incroci</label>
+          <label><input type="radio" name="taglio" value="esatto"> Esattamente dove clicco</label>
+        </fieldset>
+        <div id="da-disegno" hidden>
+          <label for="nome-disegno">Nome del luogo</label>
+          <input id="nome-disegno" type="text" maxlength="80" autocomplete="off" placeholder="es. Piazza Verdi, davanti al teatro">
+          <button type="button" id="disegna">Disegna in mappa</button>
+          <p id="info-disegno" class="tenue">Nessuna linea disegnata.</p>
+        </div>
         <div id="da-via">
           <input id="cerca-via" type="text" role="combobox" aria-label="Cerca una via" aria-expanded="false" aria-controls="suggerimenti" aria-autocomplete="list" autocomplete="off" placeholder="scrivi almeno 3 lettere">
           <ul id="suggerimenti" role="listbox" aria-label="Vie trovate" hidden></ul>
@@ -159,6 +171,9 @@
           <option value="restringimento">Restringimento</option>
           <option value="divieto_sosta_rimozione">Divieto di sosta con rimozione coatta</option>
         </select>
+
+        <label for="motivo">Motivo (facoltativo)</label>
+        <input id="motivo" type="text" maxlength="120" autocomplete="off">
 
         <label for="senso">Senso di marcia</label>
         <select id="senso">
@@ -337,6 +352,11 @@
     </nav>
   </aside>
   <p id="messaggio" role="status" aria-live="polite"></p>
+  <div id="barra-disegno" role="group" aria-label="Disegno in corso" hidden>
+    <button type="button" id="disegno-annulla-punto">Annulla ultimo punto</button>
+    <button type="button" id="disegno-fine" class="primario">Fine disegno</button>
+    <button type="button" id="disegno-annulla">Annulla</button>
+  </div>
 
   <section id="vicine" aria-labelledby="vicine-titolo" hidden>
     <header><h2 id="vicine-titolo">Vie vicine</h2><button type="button" id="vicine-chiudi">Chiudi</button></header>
@@ -384,6 +404,7 @@
       <div><dt>Inizio Chiusura/Divieto</dt><dd id="info-inizio"></dd></div>
       <div><dt>Fine Chiusura/Divieto</dt><dd id="info-fine"></dd></div>
     </dl>
+    <p id="info-motivo" hidden></p>
     <p id="info-nota"></p>
     <button type="button" data-tipo="chiusura_transito" aria-pressed="true"><i class="chiusura"></i><b class="segnale chiusura_transito" aria-hidden="true"></b>chiusura al transito</button>
     <button type="button" data-tipo="divieto_sosta_rimozione" aria-pressed="true"><i class="divieto"></i><b class="segnale divieto_sosta_rimozione" aria-hidden="true"></b>divieto di sosta con rimozione</button>
@@ -503,7 +524,7 @@
         <ol>
           <li>Premi <strong>Nuovo</strong>. Per riprendere un lavoro, sceglilo nell’elenco e premi <strong>Apri</strong>.</li>
           <li>Scrivi il <strong>nome</strong>. È obbligatorio.</li>
-          <li>Scegli la <strong>causa</strong>: lavori in corso, incidente, concerto, set di un film, manifestazione o altro evento. È solo un’etichetta: non cambia il calcolo.</li>
+          <li>Scegli la <strong>causa</strong>: lavori in corso, incidente, concerto, set di un film, manifestazione o altro evento. Non cambia il calcolo. Compare come <strong>«Motivo»</strong> in legenda, in stampa e nelle schede delle strade («altro evento» da solo non si mostra). Ogni intervento o disegno può avere un motivo suo, nel campo «Motivo» di «b. Cosa» (per esempio «montaggio palco»): nella sua scheda sostituisce la causa dell’evento, e compare nell’elenco delle strade se è diverso. Da un’ordinanza arriva solo se è scritto nel documento.</li>
         </ol>
         <h3>Se l’evento è un incidente</h3>
         <p>La causa «incidente» da sola non chiude nulla. Descrivi che cosa succede alla strada con uno o più interventi:</p>
@@ -521,9 +542,10 @@
         <p><strong>a. Dove</strong> (domanda «Cosa chiudi?»)</p>
         <ul>
           <li><strong>Via</strong>: scrivi almeno 3 lettere e scegli dall’elenco. Prende tutta la via nel comune. Se la via è in più pezzi nasce un intervento per pezzo.</li>
-          <li><strong>Tratto</strong>: premi «Clic A e B in mappa» (il pulsante si trova solo qui), clicca dove comincia e poi dove finisce, sulla stessa via.</li>
+          <li><strong>Tratto</strong>: premi «Clic A e B in mappa» (il pulsante si trova solo qui), clicca dove comincia e poi dove finisce, sulla stessa via. Con <strong>«Fino agli incroci»</strong> (la scelta di partenza) il tratto si allunga fino agli incroci. Con <strong>«Esattamente dove clicco»</strong> si ferma nei due punti cliccati, anche su una strada senza nome: mappa e posti auto usano solo quella parte, mentre nel calcolo del traffico l’intervento vale per l’arco intero.</li>
           <li><strong>Punto</strong>: un solo clic. Prende un solo segmento, in genere da un incrocio al successivo.</li>
           <li><strong>Civici</strong>: la sola parte di una via fra due numeri civici (vedi «Chiudere solo fra due civici», qui sotto).</li>
+          <li><strong>Disegno</strong>: una linea a mano, dove la mappa non ha una strada (vie pedonali, piazze, slarghi, passaggi). Scrivi il <strong>nome del luogo</strong>, premi «Disegna in mappa» e clicca un punto dopo l’altro; chiudi con <strong>«Fine disegno»</strong> o con un doppio clic. Nella barra sopra la mappa ci sono anche «Annulla ultimo punto» e «Annulla» (o il tasto Esc). Poi scegli tipo e date. Il tratto disegnato compare in mappa con un puntinato bianco, nell’elenco, in stampa e nel file dell’evento, ma <strong>non entra nel calcolo del traffico né nel conteggio dei posti auto</strong>. Per cambiare la linea usa «Modifica» e poi «Ridisegna». Il link di «Condividi» porta solo la vista: per passare un evento con i disegni usa il file.</li>
           <li><strong>Riusa un tratto</strong>: riprende la strada di un intervento già inserito. Il menu compare quando ce n’è almeno uno.</li>
           <li><strong>Elenco di vie</strong>: in un intervento nuovo ogni scelta aggiunge una riga, così più vie entrano in una volta con lo stesso «Cosa» e lo stesso «Quando».
             <ul>
@@ -839,10 +861,10 @@
         <h3>Che cosa vuol dire ogni motivo, e che cosa fare</h3>
         <ul>
           <li><strong>«il luogo non è descritto con due vie»</strong>: l’ordinanza usa civici («da civ. 151 a civ. 147») o «in prossimità di…». Il caricamento <strong>non</strong> traduce da solo i civici in tratti. Premi <strong>Completa</strong>, scegli la modalità <strong>Civici</strong> e scrivi i due numeri che leggi nel luogo dell’ordinanza. Con «in prossimità di…» scegli tu il tratto in mappa.</li>
-          <li><strong>«forse manca un pezzo»</strong>: ci sono tratti senza nome, attaccati alla via, con i suoi civici. Sono tratteggiati e non compresi. Controlla prima che facciano parte dell’ordinanza. Poi aggiungi la voce, premi <strong>Duplica</strong> sull’intervento inserito (conserva tipo e date), passa a <strong>Punto</strong> e usa «Scegli con un clic» sul tratteggio, un segmento per volta. Se compare un elenco che contiene ancora il tratto di partenza, prima di aggiungere toglilo o spegnilo, per non inserirlo due volte. Vicino a un incrocio il clic può prendere la strada accanto: controlla in mappa. Nei restringimenti ricontrolla la percentuale.</li>
-          <li><strong>«… non trovata: forse …»</strong>: il nome è scritto in modo diverso dalla mappa (per esempio «Donizzetti» e «Donizetti», oppure manca il nome di battesimo: «Piazza Verdi»). Il suggerimento <strong>non viene applicato</strong>: se è giusto, cercalo tu con «Cosa chiudi?».</li>
-          <li><strong>«… può essere più di una via»</strong>: sono elencate le possibilità; scegli quella giusta.</li>
-          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non si può scegliere, la voce si può solo scartare: quell’intervento resta fuori dal calcolo.</li>
+          <li><strong>«forse manca un pezzo»</strong>: ci sono tratti senza nome, attaccati alla via, con i suoi civici. Sono tratteggiati e non compresi. Controlla prima che facciano parte dell’ordinanza, poi <strong>clicca sul tratteggio</strong>: il pezzo collegato si aggiunge e diventa una linea continua. Durante «Completa» un secondo clic lo toglie. Si può fare anche dopo aver aggiunto la voce: il pezzo entra nell’elenco con tipo e date della voce; controllali e premi «Aggiungi». Il tratteggio non risponde durante «Modifica», in «Disegno» e sul risultato calcolato. Nei restringimenti ricontrolla la percentuale.</li>
+          <li><strong>«… non trovata: forse …»</strong>: il nome è scritto in modo diverso dalla mappa (per esempio «Donizzetti» e «Donizetti», oppure manca il nome di battesimo: «Piazza Verdi»). Il suggerimento <strong>non si applica da solo</strong>: nella scheda premi <strong>«Usa …»</strong> sul nome giusto. Quando hai scelto per tutti i nomi dubbi, il tratto si ricalcola: se non manca altro l’intervento viene inserito, altrimenti la voce resta con i motivi rimasti. Un avviso ricorda che il nome l’hai corretto tu. Per le voci salvate prima di questa funzione ricarica l’ordinanza.</li>
+          <li><strong>«… può essere più di una via»</strong>: sono elencate le possibilità; premi «Usa …» su quella giusta.</li>
+          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non c’è, premi «Completa», passa a <strong>«Disegno»</strong> e disegnala: la voce esce da «Da completare», ma quell’intervento resta fuori dal calcolo.</li>
           <li><strong>«… non si incontra con …»</strong>, <strong>«… in più punti distanti»</strong>, <strong>«i due incroci non risultano collegati»</strong>: la mappa non permette di ricavare il tratto. Guarda dove sono le strade e scegli in mappa.</li>
           <li><strong>«indica pezzi distanti, forse vie diverse»</strong>: lo stesso nome compare in zone lontane. Scegli in mappa il pezzo giusto.</li>
           <li><strong>«date e orari non indicati»</strong> o <strong>«date o orari mancanti o non validi: …»</strong>: l’ordinanza non li scrive (per esempio «dalla data di inizio lavori che la ditta comunicherà»). Inseriscili solo se li conosci da una fonte sicura.</li>
@@ -855,10 +877,10 @@
         <ol>
           <li>Premi <strong>Completa</strong>. Si apre l’editore con tipo e orari già presenti. In alto si legge il luogo scritto nell’ordinanza.</li>
           <li>Se la via è stata riconosciuta, è disegnata <strong>tutta</strong> in mappa come guida. Non è ancora scelta.</li>
-          <li>Scegli il tratto. Quando la via è disegnata come guida il pannello passa da solo a «Tratto» (se non sei in «Civici»): da lì premi <strong>Clic A e B in mappa</strong>. Se resti in un’altra modalità, passa a «Tratto». Vanno bene anche la ricerca per via, «Punto» oppure <strong>«Civici»</strong> se l’ordinanza scrive i numeri (la via riconosciuta è già compilata). Se in quel luogo la rete è spezzata, «A e B» può non riuscire: scegli i pezzi uno alla volta, oppure scarta la voce.</li>
+          <li>Scegli il tratto. Quando la via è disegnata come guida il pannello passa da solo a «Tratto» (se non sei in «Civici»): da lì premi <strong>Clic A e B in mappa</strong>. Se resti in un’altra modalità, passa a «Tratto». Vanno bene anche la ricerca per via, «Punto» oppure <strong>«Civici»</strong> se l’ordinanza scrive i numeri (la via riconosciuta è già compilata). Se il tratto finisce a metà strada, scegli «Esattamente dove clicco». Se ci sono tratteggi, un clic li aggiunge alla scelta. Se in quel luogo la rete è spezzata, «A e B» può non riuscire: scegli i pezzi uno alla volta, disegna il tratto con «Disegno», oppure scarta la voce.</li>
           <li>Premi <strong>Aggiungi intervento</strong>: la voce esce da «Da completare».</li>
         </ol>
-        <p>La voce esce dall’elenco <strong>solo</strong> con «Aggiungi intervento» (o «Scarta»). Se premi «Svuota», modifichi un altro intervento o usi «Strade vicine», resta lì. Se ti servono più pezzi per la stessa voce, aggiungi il primo e poi gli altri con «Duplica».</p>
+        <p>La voce esce dall’elenco <strong>solo</strong> con «Aggiungi intervento» (o «Scarta»). Se premi «Svuota», modifichi un altro intervento o usi «Strade vicine», resta lì. Se ti servono più pezzi per la stessa voce, clicca i tratteggi; per gli altri pezzi aggiungi il primo e poi gli altri con «Duplica».</p>
         <figure><img src="img/guida/ord-completa-via.jpg" width="1500" height="920" loading="lazy" alt="Completa su Piazza Verdi: il pannello è su Tratto con il pulsante Clic A e B in mappa; la via è disegnata in blu come guida e il tratto è ancora da scegliere">
           <figcaption>Passo 7: il pannello è su «Tratto»; la via fa da guida (in blu), «Nessun tratto scelto».</figcaption></figure>
 
@@ -947,6 +969,8 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="js/parti.js"></script>
+  <script src="js/disegni-dati.js"></script>
+  <script src="js/motivo.js"></script>
   <script src="js/posti.js"></script>
   <script src="js/rete-stile.js"></script>
   <script src="js/app.js"></script>
@@ -965,7 +989,9 @@
   <script src="js/scelta.js"></script>
   <script src="js/civici-tratto.js"></script>
   <script src="js/evento.js"></script>
+  <script src="js/disegni.js"></script>
   <script src="js/importa.js"></script>
+  <script src="js/ipotesi.js"></script>
   <script src="js/risultati.js"></script>
   <script src="js/vicine.js"></script>
   <script src="js/overlay.js"></script>

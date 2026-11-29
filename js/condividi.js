@@ -154,7 +154,7 @@ function mostraLinkDaCopiare(url) {
 
 async function condividiVista() {
   const stato = raccogliStato();
-  const inPreparazione = App.completa && App.modo === 'evento' && evento.interventi.length > 0;
+  const inPreparazione = App.completa && App.modo === 'evento' && Boolean(evento.interventi.length || evento.disegni?.length);
   // online l'elenco contiene solo eventi pubblicati: nessuna lettura, o Safari non apre la condivisione
   const daTogliere = App.calcolo && Boolean(stato.ev) && !(await eventoPubblicato(stato.ev));
   if (daTogliere) { delete stato.ev; delete stato.fetta; delete stato.vista; }

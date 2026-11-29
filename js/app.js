@@ -66,6 +66,7 @@ function creaLivelli() {
   m.addSource('candidati', { type: 'geojson', data: vuota() });
   m.addSource('ramo', { type: 'geojson', data: vuota() });
   m.addSource('guide-civici', { type: 'geojson', data: vuota() });
+  m.addSource('disegno-bozza', { type: 'geojson', data: vuota() });
   m.addLayer({ id: 'aree', type: 'fill', source: 'territori', paint: { 'fill-color': COL.area, 'fill-opacity': 0.04 } });
   creaLivelliRete(m);
   coloraRete();
@@ -79,7 +80,12 @@ function creaLivelli() {
     paint: { 'line-color': COL.tratto, 'line-width': 8, 'line-opacity': 0.75 } });
   // pezzi dubbi di un'ordinanza: senza estremi rotondi, che chiuderebbero i vuoti del tratteggio
   m.addLayer({ id: 'candidati', type: 'line', source: 'candidati',
-    paint: { 'line-color': COL.tratto, 'line-width': 5, 'line-dasharray': [1.2, 1.2] } });
+    paint: { 'line-color': COL.tratto, 'line-width': 5, 'line-dasharray': [1.2, 1.2],
+      'line-opacity': ['case', ['get', 'acceso'], 0, 1] } });
+  m.addLayer({ id: 'disegno-bozza', type: 'line', source: 'disegno-bozza', filter: ['==', ['geometry-type'], 'LineString'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': COL.tratto, 'line-width': 5, 'line-opacity': 0.9 } });
+  m.addLayer({ id: 'disegno-bozza-punti', type: 'circle', source: 'disegno-bozza', filter: ['==', ['geometry-type'], 'Point'],
+    paint: { 'circle-color': '#fff', 'circle-radius': 4, 'circle-stroke-color': COL.tratto, 'circle-stroke-width': 2 } });
   m.addLayer({ id: 'ramo', type: 'line', source: 'ramo', layout: { 'line-cap': 'round' },
     paint: { 'line-color': COL.tratto, 'line-width': 8, 'line-opacity': 0.85 } });
   // i civici scelti per un tratto: il cerchio sul civico e la linea sottile fino ad A o a B
@@ -171,6 +177,9 @@ function clicMappa(e) {
   if (App.scelta) { App.scelta(e.lngLat); return; }
   // sul segnaposto non si apre la scheda della strada che sta sotto
   if (e.originalEvent.target.closest('.punto-evento')) return;
+  if (clicCandidato(e)) return;
+  const disegnato = disegnoNelPunto(e.point);
+  if (disegnato) { popupDisegno(e.lngLat, disegnato); return; }
   if (clicSelezione(e)) return;
   // il numero è piccolo e preciso: un clic su di lui vale più della strada che gli sta accanto
   const civico = civicoNelPunto(e.point);
@@ -185,10 +194,16 @@ function clicMappa(e) {
 }
 
 function inquadra(indici, margine = 100) {
+  inquadraTutto(indici, [], margine);
+}
+
+/* Archi della rete e linee disegnate a mano. */
+function inquadraTutto(indici, linee, margine = 100) {
   if (App.ripristino) return;  // vale la vista del link
-  if (!indici.length) return;
+  const punti = [...indici.flatMap((i) => App.rete.features[i].geometry.coordinates), ...linee.flat()];
+  if (!punti.length) return;
   const b = new maplibregl.LngLatBounds();
-  indici.forEach((i) => App.rete.features[i].geometry.coordinates.forEach((c) => b.extend(c)));
+  punti.forEach((c) => b.extend(c));
   App.mappa.fitBounds(b, { padding: margine, maxZoom: 15.5 });
 }
 

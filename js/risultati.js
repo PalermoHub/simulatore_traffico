@@ -431,7 +431,8 @@ async function apriRisultato(id) {
   setTimeout(() => {
     if (App.vistaDaIndirizzo) { App.vistaDaIndirizzo = false; return; }
     App.mappa.resize();
-    inquadra(App.risultato.evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))));
+    inquadraTutto(App.risultato.evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))),
+      (App.risultato.evento.disegni || []).map((d) => d.linea));
   }, 300);
 }
 

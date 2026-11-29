@@ -89,7 +89,9 @@ details.altri { margin-top:4px; } details.altri summary { font-weight:400; font-
 .elenco li { border-bottom:1px solid var(--linea); padding:6px 0; }
 .periodo { border-left:3px solid var(--linea); padding-left:8px; margin:6px 0; }
 .piccola { font-weight:400; font-size:13px; }
-#modalita { margin:4px 0; }
+#info-motivo { font-weight:700; max-width:240px; overflow-wrap:anywhere; }
+#modalita { margin:4px 0; flex-wrap:wrap; }
+#modalita button { flex:1 1 auto; min-width:0; padding:7px 4px; font-size:14px; }
 #da-civici { margin:6px 0; }
 #apri-vicine:disabled { display:none; }
 /* elenco delle vie scelte */
@@ -361,6 +363,13 @@ dialog a { color:var(--meno); }
 #note-ordinanza ul { padding-left:18px; margin:6px 0; font-size:13px; }
 .motivo { font-size:13px; font-weight:600; margin:3px 0; }
 .motivo::before { content:'⚠ '; }
+#editore.in-disegno :is(#riusa, #elenco-vie, #info-tratto, #apri-vicine, #senso, label[for="senso"], #campi-restringimento) { display:none; }
+#barra-disegno { position:fixed; z-index:7; left:50%; bottom:calc(76px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100vw - 32px); padding:8px; border-radius:10px; background:var(--fondo); box-shadow:0 4px 18px rgb(0 0 0 / .3); }
+#barra-disegno[hidden] { display:none; }
+.scelta-taglio { border:0; padding:0; margin:4px 0; }
+.scelta-taglio label { display:flex; align-items:center; gap:6px; }
+.scelta-taglio input { width:auto; margin:0; }
+.nomi-dubbi button[aria-pressed="true"] { background:var(--arancio); color:var(--su-arancio); }
 .errore-importa { font-size:13px; font-weight:600; background:var(--avviso); padding:6px 8px; border-radius:6px; }
 #testo-dove { overflow-wrap:anywhere; }
 #testo-dove:empty { display:none; }

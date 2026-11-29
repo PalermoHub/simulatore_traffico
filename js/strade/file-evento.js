@@ -14,6 +14,8 @@ const GIORNI_PERIODO = 1100;
 const GIORNI_TOTALI = 20000;
 const INTERVENTI = 500;
 const PERIODI = 50;
+const PUNTI_LINEA = 200;  // come in js/disegni-dati.js
+const MOTIVO_MASSIMO = 120;  // come in js/motivo.js
 
 const oggetto = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const numeroONullo = (v) => v === null || Number.isFinite(v);
@@ -59,12 +61,32 @@ function intervento(iv, n, esiste) {
   try { controllaParti(iv.tratto); } catch (e) { no(e.message); }
   if (!iv.tratto.every((v) => typeof v.arco_id === 'string' && (v.verso === 1 || v.verso === -1))) no('tratto non leggibile');
   if (!iv.tratto.every((v) => esiste(v.arco_id))) no('usa una strada che non è in mappa (file fatto con un’altra versione della rete?)');
-  if (!Array.isArray(iv.periodi) || iv.periodi.length > PERIODI || !iv.periodi.every((p) => giorniDi(p) >= 0)) no('periodo non valido');
-  const out = { ...iv, id: typeof iv.id === 'string' ? iv.id : `f${n}` };
+  if (!periodiBuoni(iv.periodi)) no('periodo non valido');
+  const { motivo: scritto, ...resto } = iv;
+  const out = { ...resto, ...motivo(scritto), id: typeof iv.id === 'string' ? iv.id : `f${n}` };
   // posti malformati si scartano: la pagina li dirà «non calcolati»
   if ('posti' in out && !postiBuoni(out.posti)) delete out.posti;
   if ('avvisi' in out && !Array.isArray(out.avvisi)) delete out.avvisi;
   return out;
+}
+
+const inTerra = (lon, lat) => Number.isFinite(lon) && Math.abs(lon) <= 180 && Number.isFinite(lat) && Math.abs(lat) <= 90;
+const periodiBuoni = (periodi) => Array.isArray(periodi) && periodi.length <= PERIODI && periodi.every((p) => giorniDi(p) >= 0);
+
+/* {motivo} se il file ne ha uno leggibile, altrimenti niente. */
+const motivo = (v) => (typeof v === 'string' && v.trim() ? { motivo: v.trim().slice(0, MOTIVO_MASSIMO) } : {});
+
+/* Un tratto disegnato a mano: si tengono i soli campi che la pagina usa. */
+function disegno(d, n) {
+  const no = (che) => { throw new Error(`disegno ${n}: ${che}`); };
+  if (!oggetto(d)) no('non leggibile');
+  if (!TIPI.includes(d.tipo)) no('tipo sconosciuto');
+  if (typeof d.nome !== 'string' || !d.nome.trim()) no('nome mancante');
+  if (!Array.isArray(d.linea) || d.linea.length < 2 || d.linea.length > PUNTI_LINEA
+    || !d.linea.every((p) => Array.isArray(p) && p.length === 2 && inTerra(...p))) no('linea non valida');
+  if (!periodiBuoni(d.periodi)) no('periodo non valido');
+  return { id: typeof d.id === 'string' ? d.id : `fd${n}`, tipo: d.tipo, nome: d.nome, linea: d.linea, periodi: d.periodi,
+    ...motivo(d.motivo) };
 }
 
 /* `esiste(arco_id)` dice se la strada è nella rete caricata. */
@@ -78,26 +100,29 @@ export function leggiFile(testo, esiste) {
   if (!Array.isArray(e.interventi)) throw new Error('nel file mancano gli interventi');
   const festivi = e.festivi ?? [], punti = e.punti ?? [];
   if (!Array.isArray(festivi) || !festivi.every(data)) throw new Error('le date festive nel file non sono valide');
-  const inTerra = (p) => oggetto(p) && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180 && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90;
-  if (!Array.isArray(punti) || !punti.every(inTerra)) {
+  if (!Array.isArray(punti) || !punti.every((p) => oggetto(p) && inTerra(p.lon, p.lat))) {
     throw new Error('un segnaposto nel file non è valido');
   }
   if (e.interventi.length > INTERVENTI) throw new Error('il file ha troppi interventi');
   const interventi = e.interventi.map((iv, k) => intervento(iv, k + 1, esiste));
+  const grezzi = e.disegni ?? [];
+  if (!Array.isArray(grezzi)) throw new Error('nel file l’elenco dei disegni non è leggibile');
+  if (grezzi.length > INTERVENTI) throw new Error('il file ha troppi disegni');
+  const disegni = grezzi.map((d, k) => disegno(d, k + 1));
   const visti = new Set();
-  interventi.forEach((iv, k) => {
+  [...interventi, ...disegni].forEach((iv, k) => {
     while (visti.has(iv.id)) iv.id = `${iv.id}-${k + 1}`;
     visti.add(iv.id);
   });
-  const giorni = interventi.flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
+  const giorni = [...interventi, ...disegni].flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
   if (giorni > GIORNI_TOTALI) throw new Error('i periodi del file coprono troppi giorni in tutto');
   return { id: null, nome: e.nome, causa: typeof e.causa === 'string' ? e.causa : '', festivi, punti,
-    interventi, in_sospeso: [], note_ordinanza: [] };
+    interventi, disegni, in_sospeso: [], note_ordinanza: [] };
 }
 
 /* Un file di data/eventi/ può portare il solo evento (senza traffico calcolato): si completa con parti vuote. */
 export function completaRisultato(dati, id) {
   if (!oggetto(dati?.evento) || !Array.isArray(dati.evento.interventi)) throw new Error('evento non leggibile');
   return { fette: [], combinazioni: {}, insieme: null, peggiore: null, totali: {}, errori: [], prova_sosta: null,
-    ...dati, evento: { causa: '', festivi: [], punti: [], ...dati.evento, id } };
+    ...dati, evento: { causa: '', festivi: [], punti: [], disegni: [], ...dati.evento, id } };
 }

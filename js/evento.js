@@ -5,7 +5,7 @@ const SENSI = { entrambi: 'entrambi i sensi', ab: 'da A verso B', ba: 'da B vers
 const GIORNI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 
 const eventoVuoto = () => ({ id: null, nome: '', causa: 'lavori in corso', festivi: [], interventi: [], punti: [],
-  in_sospeso: [], note_ordinanza: [] });
+  disegni: [], in_sospeso: [], note_ordinanza: [] });
 let evento = eventoVuoto();
 let tratto = null;      // tratto della bozza: {via, lunghezza_m, archi}
 let inModifica = null;  // id dell'intervento in modifica
@@ -23,6 +23,8 @@ function aggiornaRiassunti() {
   const quanti = (n, nessuno, uno, molti) => (n === 0 ? nessuno : `${n} ${n === 1 ? uno : molti}`);
   $('riassunto-evento').textContent = evento.nome.trim() || 'senza nome';
   $('riassunto-interventi').textContent = quanti(evento.interventi.length, 'nessun intervento', 'intervento', 'interventi')
+    + (evento.disegni?.length ? ` · ${quanti(evento.disegni.length, '', 'disegno', 'disegni')}` : '')
+    + (bozzaDisegno.linea.length && modalita === 'disegno' ? ' · un disegno in compilazione' : '')
     + (tratto ? ` · ${tratto.elenco ? `${tratto.elenco} vie` : 'uno'} in compilazione` : '')
     + (evento.in_sospeso?.length ? ` · ${evento.in_sospeso.length} da completare` : '');
   $('riassunto-completamenti').textContent = `${quanti(evento.festivi.length, '0 date', 'data', 'date')} · ${evento.punti.length} segnaposto`;
@@ -35,14 +37,6 @@ const geometria = (voce) => geometriaParte(App.rete.features[App.perArco.get(voc
 function marcatore(punto, lettera) {
   const e = nuovo('div', lettera, 'marcatore');
   return new maplibregl.Marker({ element: e }).setLngLat(punto).addTo(App.mappa);
-}
-
-/* I tratti dubbi di un'ordinanza restano in mappa anche dopo aver aggiunto la voce o uno di loro:
-   li cancellano un altro evento o lo «Scarta» della voce aperta, e li sostituisce un'altra «Completa». */
-function mostraCandidati(pezzi) {
-  const linee = pezzi.flatMap((p) => p.archi).map(geometria).filter((c) => c.length);
-  App.mappa.getSource('candidati').setData({ type: 'FeatureCollection',
-    features: linee.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } })) });
 }
 
 function mostraTratto(t) {
@@ -62,6 +56,7 @@ function mostraTratto(t) {
   const capi = !t || t.pezzi || !linee.length ? null : [linee[0][0], linee.at(-1).at(-1)];
   mostraGuideCivici(capi && t.estremi_civici, capi);
   if (capi) marcatori = [marcatore(capi[0], 'A'), marcatore(capi[1], 'B')];
+  disegnaCandidati(t);
 }
 
 /* I due civici scelti, ciascuno unito con una linea sottile al suo capo del tratto (A e B):
@@ -103,6 +98,7 @@ function descriviScelta(t) {
   if (t.pezzi) return `${testa} in ${t.pezzi.length} pezzi (carreggiate o interruzioni). Per chiuderne solo una parte passa a «Tratto» e scegli A e B${dallElenco}. Se aggiungi tutto, nasce un intervento per pezzo, nei due sensi.`;
   // dai civici salvati, non da `origine`: vale anche per un tratto ripreso da un intervento
   if (t.estremi_civici) return `${testa}, ${t.civici}. In mappa la parte fra i civici; nel calcolo l’intervento vale per l’arco intero.`;
+  if (t.esatto) return `${testa}, fra A e B. In mappa la parte fra A e B; nel calcolo l’intervento vale per l’arco intero.`;
   if (t.origine === 'punto') return `${testa}: un segmento, in genere da un incrocio al successivo. Controllalo in mappa.`;
   return `${testa} (${t.archi.length} archi). Il tratto arriva fino agli incroci: controllare A e B in mappa. Su strade a carreggiate separate può valere una sola carreggiata.`;
 }
@@ -121,7 +117,7 @@ function proponiCapacita(sovrascrivi) {
 }
 
 /* I tre bottoni che fanno scegliere in mappa: uno solo alla volta è in attesa di un clic. */
-const SCELTE = { scegli: 'Clic A e B in mappa', 'scegli-punto': 'Scegli con un clic', 'scegli-civici': 'Scegli i civici in mappa', 'aggiungi-punto': 'Aggiungi segnaposto in mappa' };
+const SCELTE = { scegli: 'Clic A e B in mappa', 'scegli-punto': 'Scegli con un clic', 'scegli-civici': 'Scegli i civici in mappa', disegna: 'Disegna in mappa', 'aggiungi-punto': 'Aggiungi segnaposto in mappa' };
 
 /* Prepara la scelta del bottone `chi`; false se era già la sua e il clic serviva a interromperla. */
 function preparaScelta(chi) {
@@ -144,6 +140,7 @@ function fineScelta(testo) {
   App.mappa.getCanvas().style.cursor = '';
   Object.entries(SCELTE).forEach(([id, t]) => { $(id).textContent = t; });
   ripristinaPannello();
+  disegnoInterrotto();
   if (testo !== undefined) messaggio(testo);
 }
 
@@ -183,13 +180,16 @@ function iniziaScelta() {
     App.scelta = () => {};
     const attesa = App.scelta;
     try {
-      const t = await api('tratto', 'POST', { a, b: punto });
+      const esatto = document.querySelector('input[name="taglio"]:checked').value === 'esatto';
+      const trovato = await api('tratto', 'POST', { a, b: punto, ...(esatto ? { taglio: true } : {}) });
       if (App.scelta !== attesa) return;  // nel frattempo la scelta è stata interrotta
+      const t = esatto ? { ...trovato, esatto: true, civici: 'parte fra due punti scelti in mappa' } : trovato;
       const avviso = scegliInElenco(t);
       fineScelta(avviso || 'Tratto trovato. Controllalo in mappa, poi completa l’intervento.');
       // si apre da solo soltanto per la prima via: non deve interrompere chi compone l'elenco
       const [sola] = righeElenco;
-      if (elencoAttivo() && righeElenco.length === 1 && sola.accesa && !sola.voce.pezzi) apriVicine(tratto);
+      // col taglio no: «Strade vicine» ragiona sugli archi interi
+      if (!esatto && elencoAttivo() && righeElenco.length === 1 && sola.accesa && !sola.voce.pezzi) apriVicine(tratto);
     } catch (e) {
       if (App.scelta !== attesa) return;
       fineScelta();
@@ -301,6 +301,7 @@ function svuotaEditore() {
   periodi = [];
   $('velocita').value = '';
   $('capacita').value = '';
+  $('motivo').value = '';
   capacitaScritta = false;
   $('tipo').value = 'chiusura_transito';
   $('senso').value = 'entrambi';
@@ -309,6 +310,8 @@ function svuotaEditore() {
   $('salva-intervento').textContent = 'Aggiungi intervento';
   fineScelta();
   svuotaElenco();
+  ipotesi.editorDa = null;
+  azzeraDisegno();
   impostaTratto(null);
   disegnaPeriodi();
 }
@@ -343,9 +346,13 @@ function completaVoce(voce) {
   });
 }
 
+/* {motivo} se il campo è compilato, altrimenti niente: un intervento senza motivo non ha il campo. */
+const motivoScritto = () => ($('motivo').value.trim() ? { motivo: $('motivo').value.trim() } : {});
+
 function salvaIntervento() {
+  if (modalita === 'disegno') { salvaDisegno(); return; }
   if (!segnala(problemiBozza())) return;
-  const comune = { tipo: $('tipo').value, senso: $('senso').value };
+  const comune = { tipo: $('tipo').value, senso: $('senso').value, ...motivoScritto() };
   if (comune.tipo === 'restringimento') {
     const cap = $('capacita').value, vel = $('velocita').value;
     if (cap) comune.capacita_residua = Number(cap);
@@ -354,13 +361,17 @@ function salvaIntervento() {
   // una scelta in più pezzi diventa un intervento per pezzo; il primo conserva l'id di quello modificato
   const nuovi = (tratto.pezzi || [tratto]).map((v, n) => ({ id: (n === 0 && inModifica) || idNuovo(), ...comune,
     via: v.via, lunghezza_m: v.lunghezza_m, civici: v.civici, posti: v.posti, tratto: v.archi,
-    estremi_civici: v.estremi_civici, periodi: structuredClone(periodi) }));
+    estremi_civici: v.estremi_civici, ...(v.esatto ? { esatto: true } : {}), periodi: structuredClone(periodi) }));
   const k = evento.interventi.findIndex((x) => x.id === inModifica);
   if (k >= 0) evento.interventi.splice(k, 1, ...nuovi); else evento.interventi.push(...nuovi);
   const quanti = nuovi.length;
   // le vie spente restano in elenco; si guarda prima che svuotaEditore chiuda «Modifica» e ordinanza
   const restano = elencoAttivo() ? soloSpente(righeElenco) : [];
-  if (daSospeso) evento.in_sospeso = evento.in_sospeso.filter((x) => x.id !== daSospeso);
+  if (daSospeso) {
+    evento.in_sospeso = evento.in_sospeso.filter((x) => x.id !== daSospeso);
+    // i tratteggi rimasti riprendono tipo e date come sono stati inseriti, non com'erano nell'ordinanza
+    if (ipotesi.origine) ipotesi.origine = { via: ipotesi.origine.via, ...comune, periodi: structuredClone(periodi) };
+  }
   svuotaEditore();
   righeElenco = restano;
   aggiornaElenco();
@@ -371,12 +382,13 @@ function salvaIntervento() {
 
 /* La bozza ripresa da un intervento. `archi` è lo stesso elenco, non una copia: così completaPosti ritrova l'intervento. */
 const trattoDi = (iv) => ({ via: iv.via, lunghezza_m: iv.lunghezza_m, civici: iv.civici, posti: iv.posti, archi: iv.tratto,
-  estremi_civici: iv.estremi_civici });
+  estremi_civici: iv.estremi_civici, esatto: iv.esatto });
 
 /* false se si è rinunciato per non perdere l'elenco delle vie: in quel caso non cambia nulla. */
 function modifica(iv, copia) {
   if (!confermaPerditaElenco()) return false;
   svuotaEditore();
+  lasciaDisegno();
   mostraModo('evento');
   apriPannello('sx', true);  // da mappa il pannello può essere chiuso; prima di inquadrare
   inModifica = copia ? null : iv.id;
@@ -384,6 +396,7 @@ function modifica(iv, copia) {
   $('senso').value = iv.senso;
   $('campi-restringimento').hidden = iv.tipo !== 'restringimento';
   periodi = structuredClone(iv.periodi);
+  $('motivo').value = iv.motivo || '';
   chiudiVicine();
   const voce = trattoDi(iv);
   scegliInElenco(voce);  // la copia entra in elenco; in «Modifica» sostituisce la bozza
@@ -428,23 +441,33 @@ function comandiScheda(iv, apri) {
   return riga;
 }
 
+/* A campo vuoto vale la causa dell'evento: il segnaposto lo dice. */
+function mostraCausaNelMotivo() {
+  const causa = motivoCausa(evento.causa);
+  $('motivo').placeholder = causa ? `se vuoto: ${causa}` : 'es. lavori alla rete idrica';
+}
+
 function disegnaEvento() {
   $('nome').value = evento.nome;
   $('causa').value = evento.causa;
-  $('elenco-interventi').replaceChildren(...(evento.interventi.length ? evento.interventi.map((iv) => {
+  mostraCausaNelMotivo();
+  const disegni = (evento.disegni || []).map(rigaDisegno);
+  $('elenco-interventi').replaceChildren(...(evento.interventi.length || disegni.length ? [...evento.interventi.map((iv) => {
     const li = nuovo('li');
     const extra = iv.tipo === 'restringimento'
       ? ` (${[iv.capacita_residua && `capacità ${iv.capacita_residua}%`, iv.velocita && `max ${iv.velocita} km/h`].filter(Boolean).join(', ')})` : '';
     const riga = nuovo('div', undefined, 'riga');
     riga.append(bottone('Modifica', () => modifica(iv, false)), bottone('Duplica', () => modifica(iv, true)),
       bottone('Elimina', () => eliminaIntervento(iv.id)));
+    const perche = motivoDi(iv, evento.causa);
     li.append(nuovo('strong', `${TIPI[iv.tipo]}${extra}`),
+      ...(perche ? [nuovo('div', `Motivo: ${perche}`)] : []),
       nuovo('div', [`${iv.via}, ${numero(iv.lunghezza_m)} m, ${SENSI[iv.senso]}`, iv.civici].filter(Boolean).join(', ')),
       ...(contaPosti(iv) ? [nuovo('div', testoPosti(iv.posti), 'posti tenue')] : []),
       ...(iv.avvisi || []).map((a) => nuovo('div', a, 'motivo')),
       ...iv.periodi.map((p) => nuovo('div', descriviPeriodo(p), 'tenue')), riga);
     return li;
-  }) : [nuovo('li', 'Nessun intervento.', 'tenue')]));
+  }), ...disegni] : [nuovo('li', 'Nessun intervento.', 'tenue')]));
   $('elenco-punti').replaceChildren(...evento.punti.map((p) => {
     const li = nuovo('li');
     li.append(nuovo('span', `${ICONE_PUNTO[p.tipo]} ${titoloPunto(p)} `), bottone('Elimina', () => {
@@ -470,6 +493,7 @@ function disegnaEvento() {
     return li;
   }));
   disegnaSospesi();
+  disegnaCandidati(tratto);  // un intervento tolto o aggiunto cambia quali tratteggi restano in vista
   aggiornaInterventi();
   aggiornaRiassunti();
 }
@@ -512,6 +536,8 @@ async function preparaCalcolo() {
       : 'Tutti i calcoli sono già in memoria: risultato quasi immediato.'];
   if (p.serve_prova_sosta) righe.push('Include la prova che stabilisce se un solo divieto di sosta ha effetti leggibili: il numero può diminuire.');
   if (p.sovrapposizioni.length) righe.push(`Attenzione: su ${p.sovrapposizioni.length} archi ci sono interventi sovrapposti. Prevale la chiusura, poi il restringimento più forte, poi il divieto di sosta.`);
+  const disegnati = evento.disegni?.length || 0;
+  if (disegnati) righe.push(`Tratti disegnati a mano esclusi dal calcolo: ${disegnati}.`);
   $('testo-piano').textContent = righe.join(' ');
   $('conferma').hidden = false;
 }
@@ -560,11 +586,11 @@ function mettiInLavorazione(altro) {
     throw e;
   }
   apriPasso($('passo-interventi'));
-  inquadra(evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))));
+  inquadraTutto(evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))), (evento.disegni || []).map((d) => d.linea));
 }
 
 async function scaricaFile() {
-  if (!evento.interventi.length) throw new Error('Non c’è ancora nessun intervento da scaricare.');
+  if (!evento.interventi.length && !evento.disegni?.length) throw new Error('Non c’è ancora nessun intervento da scaricare.');
   const { testoFile } = await import('./strade/file-evento.js');
   const link = nuovo('a');
   link.href = URL.createObjectURL(new Blob([testoFile(evento)], { type: 'application/json' }));
@@ -579,11 +605,12 @@ async function apriFile(file) {
   const { leggiFile } = await import('./strade/file-evento.js');
   if (file.size > 8_000_000) throw new Error('il file è troppo grande');
   const letto = leggiFile(await file.text(), (id) => App.perArco.has(id));
-  if ((evento.interventi.length || evento.in_sospeso?.length || tratto || righeElenco.length)
+  if ((evento.interventi.length || evento.disegni?.length || evento.in_sospeso?.length || tratto || righeElenco.length || disegnoDaPerdere())
     && !window.confirm('Aprire il file? Prende il posto dell’evento aperto: le modifiche non salvate si perdono.')) return;
   fineScelta('');
   mettiInLavorazione(letto);
-  messaggio(`Aperto «${letto.nome}»: ${letto.interventi.length} interventi. Non è ancora salvato.`);
+  const disegnati = letto.disegni.length ? ` e ${letto.disegni.length} disegni` : '';
+  messaggio(`Aperto «${letto.nome}»: ${letto.interventi.length} interventi${disegnati}. Non è ancora salvato.`);
 }
 
 function avviaEvento() {
@@ -591,7 +618,11 @@ function avviaEvento() {
     try { messaggio(''); await f(...a); } catch (e) { messaggio(e.message, true); }
   };
   $('nome').addEventListener('input', (e) => { evento.nome = e.target.value; $('conferma').hidden = true; aggiornaRiassunti(); });
-  $('causa').addEventListener('change', (e) => { evento.causa = e.target.value; });
+  $('causa').addEventListener('change', (e) => {
+    evento.causa = e.target.value;
+    mostraCausaNelMotivo();
+    aggiornaInterventi();  // legenda e schede mostrano la causa
+  });
   $('tipo').addEventListener('change', (e) => {
     $('campi-restringimento').hidden = e.target.value !== 'restringimento';
     if (e.target.value === 'restringimento' && !$('capacita').value) proponiCapacita(true);
@@ -668,6 +699,8 @@ function avviaEvento() {
   avviaVicine();
   avviaScelta();
   avviaCampi();
+  avviaTratteggi();
+  avviaDisegni();
   if (App.calcolo) avviaImporta();  // le ordinanze si traducono solo col server
   else ['calcola', 'conferma', 'avanzamento'].forEach((id) => { $(id).hidden = true; });
   svuotaEditore();

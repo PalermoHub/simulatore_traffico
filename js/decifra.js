@@ -24,6 +24,7 @@ const PER_IL_SIMULATORE = `5. Solo se il documento è un'ordinanza che cambia tr
       "tra": ["prima via", "seconda via"],
       "intera_via": false,
       "dove": "il luogo, copiato com'è scritto nel documento",
+      "motivo": "perché si chiude o si vieta, in poche parole, se il documento lo scrive",
       "capacita_residua": null,
       "velocita": null,
       "periodi": [ ... ]
@@ -40,6 +41,7 @@ const PER_IL_SIMULATORE = `5. Solo se il documento è un'ordinanza che cambia tr
      "tra": null e "intera_via": false; basta "dove"
    - chiusura di semicarreggiata o di parte della carreggiata = "restringimento";
      "chiusura_transito" solo se è chiusa al traffico tutta la strada
+   - "motivo": solo quello scritto nel documento (per esempio "lavori alla rete idrica"), altrimenti null: non dedurlo
    - ciò che non è scritto è null: non calcolare e non stimare date, orari o percentuali
    - se il documento non limita i giorni della settimana, indicali tutti
    - in "continuo", le 24:00 diventano le 00:00 del giorno dopo

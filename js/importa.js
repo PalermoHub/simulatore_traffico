@@ -27,6 +27,7 @@ function estraiOrdinanza(testo) {
 function completaSospeso(v) {
   if (!confermaPerditaElenco()) return;
   svuotaEditore();
+  lasciaDisegno();
   daSospeso = v.id;
   mostraModo('evento');
   if (v.tipo) $('tipo').value = v.tipo;
@@ -45,11 +46,13 @@ function completaSospeso(v) {
     if (modalita !== 'civici') segnaModalita('tratto');
   }
   const dubbi = v.candidati || [];  // gli eventi salvati prima non li hanno
-  mostraCandidati(dubbi);
+  mostraCandidati(dubbi, { via: v.via, tipo: v.tipo, periodi: structuredClone(periodi),
+    capacita_residua: v.capacita_residua, velocita: v.velocita, motivo: v.motivo });
   // dopo impostaTratto, che proporrebbe una percentuale: qui entra solo quella scritta nell'ordinanza
   $('capacita').value = v.capacita_residua ?? '';
   capacitaScritta = $('capacita').value !== '';
   $('velocita').value = v.velocita ?? '';
+  $('motivo').value = v.motivo || '';
   $('testo-dove').textContent = [v.via, v.dove && `Nell’ordinanza: «${v.dove}»`, ...v.avvisi.map((a) => `⚠ ${a}`)]
     .filter(Boolean).join('. ');
   const archi = (v.scelta ? v.scelta.archi : guidaSospeso?.archi) || [];
@@ -79,7 +82,7 @@ function disegnaSospesi() {
     li.append(nuovo('strong', `${TIPI[v.tipo] || 'Tipo da scegliere'} · ${v.via || 'via non indicata'}`),
       ...(v.dove ? [nuovo('div', v.dove, 'tenue')] : []),
       ...v.motivi.map((m) => nuovo('div', m, 'motivo')),
-      ...v.avvisi.map((a) => nuovo('div', a, 'tenue')), riga);
+      ...v.avvisi.map((a) => nuovo('div', a, 'tenue')), ...bottoniNomi(v), riga);
     return li;
   }));
   const note = evento.note_ordinanza || [];
@@ -99,7 +102,7 @@ async function caricaOrdinanza() {
   $('importa-carica').disabled = true;
   try {
     const r = await api('ordinanza', 'POST', { ordinanza: estraiOrdinanza($('importa-testo').value) });
-    if ((evento.interventi.length || evento.in_sospeso?.length || tratto || righeElenco.length)
+    if ((evento.interventi.length || evento.disegni?.length || evento.in_sospeso?.length || tratto || righeElenco.length || disegnoDaPerdere())
       && !window.confirm('Caricare l’ordinanza? Prende il posto dell’evento aperto: le modifiche non salvate si perdono.')) return;
     fineScelta('');
     evento = { ...eventoVuoto(), nome: r.nome, causa: r.causa, interventi: r.pronti,

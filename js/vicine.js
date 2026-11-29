@@ -191,8 +191,8 @@ async function cercaVicine() {
     if (richiesta !== richiestaVicine) return;
     const prima = righeVicine[0] && chiaveRiga(righeVicine[0].voce) === chiaveRiga(principale)
       ? righeVicine[0] : nuovaRiga({ ...principale, distanza_m: 0 });
-    // per un tratto fra due civici il server risponde null e cancellerebbe il testo scelto
-    if (!principale.estremi_civici) prima.voce.civici = r.civici;
+    // per un tratto fra due civici o tagliato dove si clicca il server risponde null e cancellerebbe il testo
+    if (!principale.estremi_civici && !principale.esatto) prima.voce.civici = r.civici;
     prima.voce.posti = r.posti;
     prima.voce.presso = r.presso;
     const note = new Map(righeVicine.slice(1).map((x) => [chiaveRiga(x.voce), x]));
@@ -295,7 +295,7 @@ function mettiTratto(voce, tipo, periodiNuovi) {
   const prima = tolti.get(chiave);
   const iv = prima ? prima.iv : structuredClone({ id: idNuovo(), tipo, senso: 'entrambi', via: voce.via,
     lunghezza_m: voce.lunghezza_m, civici: voce.civici, posti: voce.posti, tratto: voce.archi,
-    estremi_civici: voce.estremi_civici, periodi: periodiNuovi });
+    estremi_civici: voce.estremi_civici, ...(voce.esatto ? { esatto: true } : {}), ...motivoScritto(), periodi: periodiNuovi });
   evento.interventi.splice(prima ? Math.min(prima.posto, evento.interventi.length) : evento.interventi.length, 0, iv);
   tolti.delete(chiave);
   // la bozza nell'editore è questo tratto, ormai nell'evento: se in elenco ci sono altre vie, esce solo la sua riga
@@ -383,7 +383,7 @@ function gruppiPopup(i, parte, aperto) {
     if (!ora || modifica(ora, copia)) aperto.chiudi();
   };
   return trattiNelPunto(i, parte).map(({ voce, modello }) => {
-    const dove = `${voce.via}: ${misura(voce)}${voce.civici && !voce.estremi_civici ? ' (indicativi)' : ''}`;
+    const dove = `${voce.via}: ${misura(voce)}${voce.civici && !voce.estremi_civici && !voce.esatto ? ' (indicativi)' : ''}`;
     const suo = (iv) => chiaveRiga({ archi: iv.tratto }) === chiaveRiga(voce);
     const blocco = nuovo('div', undefined, 'tratto-popup');
     blocco.append(nuovo('div', dove), ...evento.interventi.filter((iv) => suo(iv) && !tipiNascosti.has(iv.tipo))

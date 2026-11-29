@@ -58,8 +58,10 @@ const elencoAttivo = () => !inModifica && !daSospeso;
 
 /* La strada di ogni scelta nuova. Torna l'avviso da mostrare, o null. La voce entra com'è, non una copia. */
 function scegliInElenco(voce) {
+  lasciaDisegno();
   if (!elencoAttivo()) {
-    impostaTratto(voce);
+    // in «Completa» i pezzi presi dai tratteggi restano accanto alla nuova scelta
+    impostaTratto(daSospeso ? componiScelta(voce, accesiDi(tratto), ipotesi.origine?.via || voce.via) : voce);
     return null;
   }
   const { righe, avviso } = conRiga(righeElenco, voce);
@@ -93,6 +95,7 @@ function annullaSceltaBozza() {
 }
 
 function confermaPerditaElenco() {
+  if (!confermaPerditaDisegno()) return false;
   return righeElenco.length < 2
     || window.confirm('L’elenco delle vie scelte non è ancora stato aggiunto: andrà perso. Continuare?');
 }

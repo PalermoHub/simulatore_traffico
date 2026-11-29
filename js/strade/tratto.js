@@ -186,10 +186,7 @@ function vociDa(rete, grezzi) {
   return [voci, lunghezza];
 }
 
-function trovaParti(rete, a, b, via) {
-  // un nome vuoto non indica le strade senza nome
-  const posizioni = via ? posizioniDi(rete, (r) => r.nome === via) : [];
-  if (!posizioni.length) throw new Error(`la via «${via}» non è nella rete del comune`);
+function trovaParti(rete, a, b, via, posizioni) {
   const punti = [a, b];
   const distanze = punti.map((p) => new Map(posizioni.map((k) => [k, distanza(rete.elenco[k].linea, p)])));
   const scelti = distanze.map((d, n) => candidati(d, rete, punti[n]));
@@ -213,9 +210,8 @@ function trovaParti(rete, a, b, via) {
     proiezioni: migliore.d.map((d, n) => ({ distanza_m: arrotonda(d), minima_m: arrotonda(Math.min(...distanze[n].values())) })) };
 }
 
-/* Archi interi della stessa via da A a B, col verso di percorrenza. Con `via` i capi possono essere parziali. */
-export function trova(rete, a, b, via = null) {
-  if (via !== null) return trovaParti(rete, a, b, via);
+/* La via comune ai due clic: [arco di A, arco di B, quali archi sono della stessa via]. */
+function stessaVia(rete, a, b) {
   const va = vicineAlPunto(rete, a), vb = vicineAlPunto(rete, b);
   // a pari distanza (tipico su un nodo in comune) prima le vie con nome, poi l'ordine di rete
   const voto = (k) => [va.get(k)[0] + vb.get(k)[0], k.startsWith('nome ') ? 0 : 1, va.get(k)[1], vb.get(k)[1]];
@@ -229,8 +225,23 @@ export function trova(rete, a, b, via = null) {
   }
   if (chiave === null) throw new Error('i due punti non sono sulla stessa via');
   const i = va.get(chiave)[1], j = vb.get(chiave)[1];
+  const primo = rete.elenco[i];
+  return [i, j, chiave.startsWith('nome ') ? (r) => r.nome === primo.nome : (r) => r.osm === primo.osm];
+}
+
+/* Archi interi della stessa via da A a B, col verso di percorrenza. I capi possono essere parziali con `via`
+   (nome in rete, nessun limite di distanza) o con `taglio` (la via sotto i due clic, anche senza nome). */
+export function trova(rete, a, b, via = null, taglio = false) {
+  if (via !== null) {
+    if (taglio) throw new Error('si indica o la via o il taglio, non tutti e due');
+    // un nome vuoto non indica le strade senza nome
+    const posizioni = via ? posizioniDi(rete, (r) => r.nome === via) : [];
+    if (!posizioni.length) throw new Error(`la via «${via}» non è nella rete del comune`);
+    return trovaParti(rete, a, b, via, posizioni);
+  }
+  const [i, j, stessa] = stessaVia(rete, a, b);
   const ra = rete.elenco[i], rb = rete.elenco[j];
-  const stessa = chiave.startsWith('nome ') ? (r) => r.nome === ra.nome : (r) => r.osm === ra.osm;
+  if (taglio) return trovaParti(rete, a, b, ra.nome || 'strada senza nome', posizioniDi(rete, stessa));
   const pa = proietta(ra.linea, a), pb = proietta(rb.linea, b);
 
   let passi;

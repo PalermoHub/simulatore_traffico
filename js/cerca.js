@@ -1,7 +1,7 @@
 'use strict';
 /* Motore della ricerca con filtri «a scalare», come in piano_triennale_26_28. Funzioni pure.
    L'unità filtrata è il segmento di strada; i conteggi sono sulle vie distinte. */
-const vie_ = typeof module !== 'undefined' ? require('./ricerca.js') : { piano, cercaVie };
+const vie_ = typeof module !== 'undefined' ? require('./ricerca.js') : { piano, cercaVie, altreGrafie };
 
 // l'ordine è quello della cascata: normalizza() toglie le scelte incompatibili con quelle che precedono
 const DIMENSIONI = ['c', 'q', 'u', 'via', 'k', 'ztl', 'evento', 'causa', 'tipo'];
@@ -21,8 +21,8 @@ const classeStrada = (k) => {
 const PICCOLE = /^(di|de|del|dei|degli|della|delle|dell|d|a|al|alla|e|in)$/;
 const titolo = (nome) => nome.toLowerCase().replace(/[\p{L}]+/gu, (p, dove) => (dove && PICCOLE.test(p) ? p : p[0].toUpperCase() + p.slice(1)));
 
-/* Stessa via scritta in due modi: la chiave di OpenStreetMap porta a quella ANNCSU, che è la grafia giusta. */
-const GRAFIE = new Map([['via ruggero settimo', 'Via Ruggiero Settimo'], ['piazza ruggero settimo', 'Piazza Ruggiero Settimo']]);
+/* Fra le vie scritte in due modi, qui la grafia da mostrare è quella ANNCSU; l'altra si cerca lo stesso. */
+const DA_MOSTRARE = new Map([['via ruggero settimo', 'Via Ruggiero Settimo'], ['piazza ruggero settimo', 'Piazza Ruggiero Settimo']]);
 
 /* features: la rete; civici: data/civici.json oppure null; eventi: [{id, nome, causa, interventi, calcolato}] */
 function creaCatalogo(features, civici, eventi) {
@@ -38,7 +38,7 @@ function creaCatalogo(features, civici, eventi) {
   features.forEach((f, i) => {
     const p = f.properties;
     if (!p.u || !f.geometry.coordinates.length) return;  // fuori comune, o segmento senza geometria
-    const nome = (p.n && GRAFIE.get(vie_.piano(p.n))) || p.n;
+    const nome = (p.n && DA_MOSTRARE.get(vie_.piano(p.n))) || p.n;
     const via = nome ? vie_.piano(nome) : '';
     if (via && !nomi.has(via)) nomi.set(via, nome);
     zonaUpl.set(p.u, { c: p.c, q: p.q });
@@ -48,7 +48,11 @@ function creaCatalogo(features, civici, eventi) {
   const numeri = new Map();
   if (civici) {
     const presenti = new Set(record.map((r) => `${r.via}|${r.u}`));
-    const chiavi = civici.vie.map((v) => vie_.piano(v));
+    // se la via c'è già con l'altra grafia, i civici vanno lì
+    const chiavi = civici.vie.map((v) => {
+      const chiave = vie_.piano(v);
+      return nomi.has(chiave) ? chiave : vie_.altreGrafie(chiave).find((a) => nomi.has(a)) || chiave;
+    });
     civici.civici.forEach(([lon, lat, n, v, z]) => {
       const via = chiavi[v];
       if (!via) return;

@@ -16,6 +16,15 @@ function interventiMostrati() {
   return r.evento.interventi.filter((iv) => !f || f.attivi.includes(iv.id));
 }
 
+/* I disegni secondo App.modo: quelli dell'evento in programmazione, o quelli attivi nel momento calcolato. */
+function disegniMostrati() {
+  if (App.modo === 'evento') return evento.disegni || [];
+  const r = App.risultato;
+  if (!r) return [];
+  const f = $('fetta').value === '' ? null : r.fette[Number($('fetta').value)];
+  return (r.evento.disegni || []).filter((d) => !f || attivoNellaFetta(d, f, intervalliDi));
+}
+
 /* ---------- luoghi dell'evento: solo segnaposto, non entrano nel calcolo ---------- */
 const ICONE_PUNTO = { palco: '🎤', set: '🎬', festa: '🎉', ritrovo: '🚩', altro: '📍' };
 let marcatoriPunti = [];
@@ -45,7 +54,7 @@ function disegnaPunti() {
 }
 
 /* Lunghezza ed estremi dei civici di un tratto (o di una voce di «Strade vicine»). */
-const misura = (v) => `${numero(v.lunghezza_m)} m · ${v.civici || 'civici non disponibili'}`;
+const misura = (v) => `${numero(v.lunghezza_m)} m · ${v.disegno ? 'disegnato a mano' : v.civici || 'civici non disponibili'}`;
 
 /* I posti si dicono per chiusure e divieti: un restringimento non li tocca. */
 const contaPosti = (iv) => iv.tipo === 'chiusura_transito' || iv.tipo === 'divieto_sosta_rimozione';
@@ -88,9 +97,15 @@ function riepilogo(interventi) {
     diversi: new Set(interventi.map((iv) => JSON.stringify(iv.periodi))).size > 1 };
 }
 
+/* La causa dell'evento mostrato: quello in preparazione o quello calcolato. */
+const causaMostrata = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.causa;
+
 /* Riquadro informazioni in cima alla legenda: riguarda l'evento intero, non il momento o i filtri. */
 function disegnaInformazioni(interventi) {
   const r = riepilogo(interventi);
+  const causa = motivoCausa(causaMostrata());
+  $('info-motivo').hidden = !causa;
+  $('info-motivo').textContent = causa ? `Motivo: ${causa}` : '';
   $('info-quando').hidden = !r;
   $('info-durata-box').hidden = !r;
   const vie = new Set(interventi.map((iv) => iv.via)).size;
@@ -105,10 +120,10 @@ function disegnaInformazioni(interventi) {
     r.diversi ? 'Orari diversi tra le strade: passa sopra una strada per il suo.' : ''].filter(Boolean).join(' ');
 }
 
-/* Gli interventi dell'evento mostrato, senza i filtri del momento e della legenda. */
+/* Interventi e disegni dell'evento mostrato, senza i filtri del momento e della legenda. */
 function eventoIntero() {
   const e = App.modo === 'evento' ? evento : App.risultato && App.risultato.evento;
-  return e ? e.interventi : [];
+  return e ? [...e.interventi, ...(e.disegni || []).map(comeVoce)] : [];
 }
 
 function tipiConSegnale(tipi) {
@@ -130,22 +145,29 @@ const lineaVoce = (voce) => ({ type: 'LineString',
 function raggruppaVie(interventi, oggetto) {
   const vie = new Map();
   interventi.forEach((iv) => {
-    const v = vie.get(iv.via) || { tipi: new Set(), archi: [], parti: [], tratti: new Map(), posti: [] };
+    // un disegno con il nome di una via di rete resta una voce a sé
+    const nomeChiave = JSON.stringify([iv.via, Boolean(iv.disegno)]);
+    const v = vie.get(nomeChiave) || { nome: iv.via, tipi: new Set(), archi: [], parti: [], linee: [], tratti: new Map(), posti: [] };
     v.tipi.add(iv.tipo);
-    if (contaPosti(iv)) v.posti.push(iv.posti);
+    if (iv.disegno) v.linee.push(iv.linea);
+    else if (contaPosti(iv)) v.posti.push(iv.posti);
     // lo stesso tratto con più interventi si misura una volta sola; tratti diversi non si sommano
-    const chiave = chiaveRiga({ archi: iv.tratto });
-    const t = v.tratti.get(chiave) || { tipi: new Set(), misura: misura(iv) };
+    const chiave = iv.disegno ? iv.id : chiaveRiga({ archi: iv.tratto });
+    const t = v.tratti.get(chiave) || { tipi: new Set(), motivi: new Set(), misura: misura(iv) };
     t.tipi.add(iv.tipo);
+    const proprio = motivoProprio(iv, causaMostrata());
+    if (proprio) t.motivi.add(proprio);
     v.tratti.set(chiave, t);
     // `archi` serve a inquadrare, `parti` a evidenziare solo quanto è interessato
     const note = iv.tratto.filter((a) => App.perArco.has(a.arco_id));
     v.archi.push(...note.map((a) => App.perArco.get(a.arco_id)));
     v.parti.push(...note);
-    vie.set(iv.via, v);
+    vie.set(nomeChiave, v);
   });
   const ordine = (a, b) => (b.nome === oggetto) - (a.nome === oggetto) || a.nome.localeCompare(b.nome, 'it');
-  return [...vie].map(([nome, v]) => ({ nome, ...v })).sort(ordine);
+  // il motivo scritto a mano segue la misura, in mappa e in stampa
+  vie.forEach((v) => v.tratti.forEach((t) => { t.misura = [t.misura, ...t.motivi].join(' · '); }));
+  return [...vie.values()].sort(ordine);
 }
 
 /* Elenco delle vie con un intervento, una riga per via; il bordo ripete i colori in mappa.
@@ -165,9 +187,9 @@ function disegnaElenco(interventi) {
     if (v.posti.length) b.append(nuovo('span', testoPosti(unisciPosti(v.posti)), 'posti'));
     b.addEventListener('click', () => {
       App.mappa.getSource('ramo').setData({ type: 'FeatureCollection',
-        features: v.parti.map(lineaVoce).filter((g) => g.coordinates.length > 1)
-          .map((geometry) => ({ type: 'Feature', properties: {}, geometry })) });
-      inquadra(v.archi);
+        features: [...v.parti.map(lineaVoce), ...v.linee.map((coordinates) => ({ type: 'LineString', coordinates }))]
+          .filter((g) => g.coordinates.length > 1).map((geometry) => ({ type: 'Feature', properties: {}, geometry })) });
+      inquadraTutto(v.archi, v.linee);
     });
     li.append(b);
     return li;
@@ -176,7 +198,8 @@ function disegnaElenco(interventi) {
 
 /* Totale dei posti: tutti gli interventi del momento, anche quelli spenti in legenda. */
 function disegnaTotalePosti() {
-  $('totale-posti').replaceChildren(...testiTotale(totaliEvento(interventiMostrati())).map((t) => nuovo('div', t)));
+  const esclusi = disegniMostrati().some(contaPosti) ? ['I tratti disegnati a mano sono esclusi.'] : [];
+  $('totale-posti').replaceChildren(...[...testiTotale(totaliEvento(interventiMostrati())), ...esclusi].map((t) => nuovo('div', t)));
 }
 
 function aggiornaInterventi() {
@@ -198,14 +221,18 @@ function aggiornaInterventi() {
     const [[da, a]] = intervalliVoce(voce);
     return [{ type: 'Feature', properties: { i, tipo: iv.tipo, chiuso: chiusa(voce), da, a }, geometry }];
   }));
-  sorgente.setData({ type: 'FeatureCollection', features });
+  const disegni = disegniMostrati();
+  const visibili = disegni.filter((d) => !tipiNascosti.has(d.tipo));
+  const disegnate = visibili.map((d) => ({ type: 'Feature', properties: { disegno: d.id, tipo: d.tipo, chiuso: false },
+    geometry: { type: 'LineString', coordinates: d.linea } }));
+  sorgente.setData({ type: 'FeatureCollection', features: [...features, ...disegnate] });
   // le voci in legenda restano anche da spente, altrimenti non si potrebbero riaccendere
-  const presenti = new Set(tutti.map((iv) => iv.tipo));
+  const presenti = new Set([...tutti, ...disegni].map((iv) => iv.tipo));
   document.querySelectorAll('#legenda-interventi [data-tipo]').forEach((x) => { x.hidden = !presenti.has(x.dataset.tipo); });
-  $('legenda-interventi').hidden = !tutti.length;
+  $('legenda-interventi').hidden = !tutti.length && !disegni.length;
   $('legenda-traffico').hidden = !(App.modo === 'risultato' && App.mostrato);
   disegnaInformazioni(eventoIntero());
-  disegnaElenco(mostrati);
+  disegnaElenco([...mostrati, ...visibili.map(comeVoce)]);
   disegnaTotalePosti();
   chiudiSuggerimento();
 }
@@ -215,7 +242,9 @@ function schedaIntervento(iv, comandi) {
   const box = nuovo('div', undefined, `voce-intervento ${iv.tipo}`);
   const titolo = nuovo('strong');
   titolo.append(segnale(iv.tipo), TIPI[iv.tipo]);
-  box.append(titolo, ...iv.periodi.map((p) => nuovo('div', descriviPeriodo(p))));
+  const perche = motivoDi(iv, causaMostrata());
+  box.append(titolo, ...(perche ? [nuovo('div', `Motivo: ${perche}`)] : []),
+    ...iv.periodi.map((p) => nuovo('div', descriviPeriodo(p))));
   if (contaPosti(iv)) box.append(nuovo('div', testoPosti(iv.posti), 'posti'));
   if (iv.senso !== 'entrambi') box.append(nuovo('div', `Senso: ${SENSI[iv.senso]}`));
   if (comandi) box.append(comandi);
@@ -230,7 +259,7 @@ function schedeInterventi(i, parte = [[0, 1]]) {
     .filter((iv) => iv.tratto.some((a) => App.perArco.get(a.arco_id) === i && siSovrappongono(intervalliVoce(a), parte)))
     .flatMap((iv) => {
       // i civici scelti a mano non sono indicativi
-      const dove = `${iv.via}: ${misura(iv)}${iv.civici && !iv.estremi_civici ? ' (indicativi)' : ''}`;
+      const dove = `${iv.via}: ${misura(iv)}${iv.civici && !iv.estremi_civici && !iv.esatto ? ' (indicativi)' : ''}`;
       const box = schedaIntervento(iv);
       if (dove === intestazione) return [box];
       intestazione = dove;
@@ -252,13 +281,19 @@ function lineaIntervento(punto) {
 
 function arcoConIntervento(punto) {
   const f = lineaIntervento(punto);
-  return f ? f.properties.i : null;
+  return f && !f.properties.disegno ? f.properties.i : null;
+}
+
+/* Il disegno sotto il puntatore, se è la linea in cima. */
+function disegnoNelPunto(punto) {
+  const id = lineaIntervento(punto)?.properties.disegno;
+  return id ? disegniMostrati().find((d) => d.id === id) || null : null;
 }
 
 /* La parte dell'arco coperta da quella linea; senza linea è vuota, e nessun intervento la tocca. */
 function parteConIntervento(punto) {
   const f = lineaIntervento(punto);
-  return f ? [[f.properties.da, f.properties.a]] : [];
+  return f && !f.properties.disegno ? [[f.properties.da, f.properties.a]] : [];
 }
 
 /* La via colorata dal traffico sotto il mouse; le voci spente in legenda non rispondono. */
@@ -303,6 +338,8 @@ function schedeTraffico(i) {
 function muoviSuggerimento(e) {
   if (App.stileInArrivo) return;
   if (!tooltipAttivi()) { chiudiSuggerimento(); return; }
+  const disegnato = App.scelta ? null : disegnoNelPunto(e.point);
+  if (disegnato) { suggerisciDisegno(e.lngLat, disegnato); return; }
   let i = App.scelta ? null : arcoConIntervento(e.point);
   const parte = i === null ? [] : parteConIntervento(e.point);
   if (i === null && !App.scelta) i = arcoConTraffico(e.point);
@@ -325,6 +362,16 @@ function muoviSuggerimento(e) {
   arcoSuggerito = chiave;
 }
 
+function suggerisciDisegno(lngLat, d) {
+  const chiave = `disegno:${d.id}`;
+  if (chiave === arcoSuggerito) { suggerimento.setLngLat(lngLat); return; }
+  chiudiSuggerimento();
+  if (document.querySelector('.maplibregl-popup')) return;
+  suggerimento = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'suggerimento', maxWidth: '300px', offset: 12 })
+    .setLngLat(lngLat).setDOMContent(schedaDisegno(d)).addTo(App.mappa);
+  arcoSuggerito = chiave;
+}
+
 function creaInterventi() {
   const m = App.mappa;
   document.querySelectorAll('#legenda-interventi [data-tipo]').forEach((b) => b.addEventListener('click', () => {
@@ -344,6 +391,9 @@ function creaInterventi() {
   livello('int-restringimento', 'restringimento', { ...linea(ROSSO, 5), 'line-dasharray': [2, 1.2] }, 'butt');
   // il divieto sta sopra: dove la strada è anche chiusa si assottiglia, così si vedono entrambi
   livello('int-divieto', 'divieto_sosta_rimozione', linea(ARANCIO, ['case', ['get', 'chiuso'], 2.5, 6]));
+  // il puntinato bianco distingue i tratti disegnati a mano dalle strade della rete
+  m.addLayer({ id: 'int-disegno', type: 'line', source: 'interventi', filter: ['has', 'disegno'], layout: { 'line-cap': 'round' },
+    paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [0.1, 2.5] } }, 'tratto');
   // le strade scelte in mappa da «Strade vicine»: sotto le linee, l'alone le circonda senza coprirne i colori
   m.addSource('selezione', { type: 'geojson', data: vuota() });
   m.addLayer({ id: 'selezione', type: 'line', source: 'selezione', layout: { 'line-cap': 'round', 'line-join': 'round' },

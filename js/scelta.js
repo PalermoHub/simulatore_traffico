@@ -5,6 +5,7 @@ const MODALITA = {
   tratto: 'La parte di una via fra due clic, A e B.',
   punto: 'Un solo clic: il segmento di rete cliccato, il più piccolo che si può chiudere.',
   civici: 'La parte di una via fra due numeri civici.',
+  disegno: 'Una linea a mano, dove la mappa non ha strade. Non entra nel calcolo.',
 };
 let modalita = 'via';
 let indice = null;       // indice delle vie, costruito alla prima ricerca
@@ -97,6 +98,9 @@ function segnaModalita(nome) {
   $('nota-modalita').textContent = MODALITA[nome];
   $('da-via').hidden = nome !== 'via' && nome !== 'civici';
   $('da-civici').hidden = nome !== 'civici';
+  $('taglio').hidden = nome !== 'tratto';
+  $('da-disegno').hidden = nome !== 'disegno';
+  $('editore').classList.toggle('in-disegno', nome === 'disegno');
   $('scegli').hidden = nome !== 'tratto';
   $('scegli-punto').hidden = nome !== 'punto';
   $('scegli').closest('.riga').hidden = nome !== 'tratto' && nome !== 'punto';
@@ -114,19 +118,26 @@ function civiciDaSospeso() {
 
 function cambiaModalita(nome) {
   if (nome === modalita) return;
-  richiestaVia += 1;
+  if (!cambioConDisegno(nome)) return;  // prima di fineScelta, che butta la linea in corso
   if (App.scelta) fineScelta('');
+  richiestaVia += 1;
+  const dalDisegno = modalita === 'disegno';
   segnaModalita(nome);
   $('cerca-via').value = '';
   chiudiSuggerimenti();
   chiudiVicine();
   azzeraCivici();
   annullaSceltaBozza();
+  if (nome === 'disegno') proponiNomeDisegno();
+  if (nome === 'disegno' || dalDisegno) mostraTratto(tratto || guidaSospeso);  // la via dell'ordinanza fa da guida
+  mostraBozzaDisegno();
   if (nome === 'civici') civiciDaSospeso();  // dopo le pulizie, che cancellerebbero via e guida
 }
 
 function avviaScelta() {
   document.querySelectorAll('#modalita button').forEach((b) => b.addEventListener('click', () => cambiaModalita(b.dataset.modalita)));
+  // cambiando a metà scelta, il primo clic resterebbe di un tipo e il secondo dell'altro
+  $('taglio').addEventListener('change', () => { if (App.scelta) { fineScelta(''); mostraTratto(tratto); } });
   $('cerca-via').addEventListener('input', () => {
     // in «Civici» il nome riscritto stacca numeri e tratto dalla via di prima
     if (modalita === 'civici') { azzeraCivici(); scartaTrattoCivici(); }

@@ -43,6 +43,10 @@ export function creaApiBrowser({ rete, civici, sostaRete, archivio }) {
       const punti = ['a', 'b'].map((k) => (Array.isArray(d?.[k]) ? d[k].slice(0, 2).map(Number) : []));
       if (!punti.every((p) => p.length === 2 && p.every(Number.isFinite))) throw new Error('punti mancanti o non validi');
       const [a, b] = punti.map(([lon, lat]) => utm(lon, lat));
+      if ('taglio' in d) {
+        if (d.taglio !== true || 'via' in d) throw new Error('taglio non valido');
+        return { ...conCivici(trova(rete, a, b, null, true)), civici: null };
+      }
       if (!('via' in d)) return conCivici(trova(rete, a, b));
       // una via indicata male non deve ripiegare in silenzio sulla scelta senza via
       if (typeof d.via !== 'string' || !d.via) throw new Error('via mancante o non valida');
