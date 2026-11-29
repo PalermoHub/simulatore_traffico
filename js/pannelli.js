@@ -109,5 +109,6 @@ function avviaPannelli() {
     return;
   }
   apriPannello('dx', false);
-  apriPannello('sx', !stretto.matches);
+  // sul sito si arriva per consultare: «Analizza strade» resta chiuso finché non lo si apre
+  apriPannello('sx', App.calcolo && !stretto.matches);
 }

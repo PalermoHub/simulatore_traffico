@@ -545,6 +545,47 @@ async function segui() {
   }
 }
 
+/* Mette in lavorazione un evento arrivato da un salvataggio o da un file. */
+function mettiInLavorazione(altro) {
+  const precedente = evento;
+  evento = { ...eventoVuoto(), ...altro };
+  try {
+    azzeraVicine();
+    mostraCandidati([]);
+    svuotaEditore();
+    modificato();
+  } catch (e) {  // un evento che non si riesce a disegnare non deve restare al posto di quello aperto
+    evento = precedente;
+    modificato();
+    throw e;
+  }
+  apriPasso($('passo-interventi'));
+  inquadra(evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))));
+}
+
+async function scaricaFile() {
+  if (!evento.interventi.length) throw new Error('Non c’è ancora nessun intervento da scaricare.');
+  const { testoFile } = await import('./strade/file-evento.js');
+  const link = nuovo('a');
+  link.href = URL.createObjectURL(new Blob([testoFile(evento)], { type: 'application/json' }));
+  link.download = `${evento.nome.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'evento'}.evento.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  messaggio(tratto ? 'File scaricato, senza l’intervento ancora in compilazione.' : 'File scaricato.');
+}
+
+/* Se il file non va bene, l'evento aperto resta com'è. */
+async function apriFile(file) {
+  const { leggiFile } = await import('./strade/file-evento.js');
+  if (file.size > 8_000_000) throw new Error('il file è troppo grande');
+  const letto = leggiFile(await file.text(), (id) => App.perArco.has(id));
+  if ((evento.interventi.length || evento.in_sospeso?.length || tratto || righeElenco.length)
+    && !window.confirm('Aprire il file? Prende il posto dell’evento aperto: le modifiche non salvate si perdono.')) return;
+  fineScelta('');
+  mettiInLavorazione(letto);
+  messaggio(`Aperto «${letto.nome}»: ${letto.interventi.length} interventi. Non è ancora salvato.`);
+}
+
 function avviaEvento() {
   const prova = (f) => async (...a) => {
     try { messaggio(''); await f(...a); } catch (e) { messaggio(e.message, true); }
@@ -581,13 +622,14 @@ function avviaEvento() {
   $('nuovo').addEventListener('click', () => { evento = eventoVuoto(); azzeraVicine(); mostraCandidati([]); svuotaEditore(); modificato(); apriPasso($('passo-evento')); messaggio(''); });
   $('apri').addEventListener('click', prova(async () => {
     if (!$('salvati').value) return;
-    evento = { ...eventoVuoto(), ...await api(`eventi/${$('salvati').value}`) };
-    azzeraVicine();
-    mostraCandidati([]);
-    svuotaEditore();
-    modificato();
-    apriPasso($('passo-interventi'));
-    inquadra(evento.interventi.flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))));
+    mettiInLavorazione(await api(`eventi/${$('salvati').value}`));
+  }));
+  $('scarica-file').addEventListener('click', prova(scaricaFile));
+  $('apri-file').addEventListener('click', () => $('scelta-file').click());
+  $('scelta-file').addEventListener('change', prova(async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';  // lo stesso file si può riaprire
+    if (file) await apriFile(file);
   }));
   $('elimina-salvato').addEventListener('click', prova(async () => {
     const id = $('salvati').value;
@@ -626,10 +668,12 @@ function avviaEvento() {
   avviaVicine();
   avviaScelta();
   avviaCampi();
-  avviaImporta();
+  if (App.calcolo) avviaImporta();  // le ordinanze si traducono solo col server
+  else ['calcola', 'conferma', 'avanzamento'].forEach((id) => { $(id).hidden = true; });
   svuotaEditore();
   disegnaEvento();
   elencoSalvati().catch((e) => messaggio(e.message, true));
+  if (!App.calcolo) return;
   // un calcolo avviato prima di ricaricare la pagina viene ripreso
   api('stato').then((s) => { if (s.lavoro) { lavoro = s.lavoro; return segui(); } return null; })
     .catch((e) => messaggio(e.message, true));

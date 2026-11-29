@@ -122,7 +122,7 @@ async function caricaOrdinanza() {
 }
 
 function avviaImporta() {
-  $('importa').hidden = false;  // solo con il server di calcolo: avviaEvento non parte in sola lettura
+  $('importa').hidden = false;  // chiamata solo con il server di calcolo
   $('importa-carica').addEventListener('click', caricaOrdinanza);
   $('importa-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];

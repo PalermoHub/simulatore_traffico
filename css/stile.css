@@ -433,3 +433,9 @@ dialog a { color:var(--meno); }
 #info-privacy h3 { margin:14px 0 4px; font-size:14px; }
 #info-privacy table { width:100%; border-collapse:collapse; font-size:12px; }
 #info-privacy th, #info-privacy td { padding:5px 6px; border:1px solid var(--linea); text-align:left; vertical-align:top; }
+
+/* sul sito, finché non si chiede il traffico, il pannello dice solo chiusure, orari e posti */
+#corpo-risultati.solo-chiusure > :not(#senza-traffico, #vedi-traffico, #avviso-superato) { display:none !important; }
+#corpo-risultati:not(.solo-chiusure) > #senza-traffico { display:none; }
+#chiusure-testo > div { margin:6px 0; }
+#vedi-traffico { margin:10px 0; }

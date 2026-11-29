@@ -54,6 +54,7 @@
       <h1>Eventi e traffico</h1>
     </header>
     <p class="avviso">Stime da modello <strong>non calibrato</strong>. Non sono una previsione del traffico.</p>
+    <p id="solo-browser" class="avviso" hidden>Qui puoi comporre un evento e vedere chiusure, divieti e posti auto; il traffico non si calcola. <strong>Gli eventi restano solo in questo browser</strong>: cancellando i dati del sito si perdono, quindi conservali con «Scarica file».</p>
     <section id="scheda-evento">
       <div id="passi">
       <details id="passo-evento" name="passi" open>
@@ -64,6 +65,11 @@
         <button type="button" id="apri">Apri</button>
         <button type="button" id="elimina-salvato">Elimina</button>
         <button type="button" id="nuovo">Nuovo</button>
+      </div>
+      <div class="riga">
+        <button type="button" id="scarica-file">Scarica file</button>
+        <button type="button" id="apri-file">Apri file</button>
+        <input type="file" id="scelta-file" accept=".json,application/json" hidden aria-label="File di un evento da aprire">
       </div>
       <details id="importa" hidden>
         <summary>Carica da ordinanza (JSON)</summary>
@@ -294,6 +300,8 @@
       <select id="quale"></select>
       <div id="corpo-risultati" hidden>
         <p id="avviso-superato" class="avviso" hidden>L'evento è stato modificato dopo questo calcolo.</p>
+        <div id="senza-traffico"><div id="chiusure-testo"></div></div>
+        <button type="button" id="vedi-traffico" hidden></button>
         <label for="fetta">Momento</label>
         <select id="fetta"></select>
         <p id="stato-fetta"></p>
@@ -424,6 +432,7 @@
         <tr><td>Indirizzo IP e dati tecnici delle richieste</td><td>Far arrivare pagine, mappe e librerie</td><td>Legittimo interesse (art. 6.1.f)</td><td>Secondo i fornitori elencati sotto</td></tr>
         <tr><td>Statistiche di visita e cookie di Google Analytics</td><td>Contare le visite e capire che cosa si usa</td><td>Consenso (art. 6.1.a)</td><td>Cookie fino a 13 mesi; dati in Google Analytics al massimo 14 mesi</td></tr>
         <tr><td>Preferenze nel browser</td><td>Ricordare tema, mappa, interruttori e le tue scelte</td><td>Memorizzazione tecnica, senza consenso</td><td>Finché non cancelli i dati del sito</td></tr>
+        <tr><td>Eventi che componi sul sito</td><td>Ritrovarli quando torni</td><td>Memorizzazione tecnica richiesta da te con «Salva», senza consenso</td><td>Nel tuo browser, finché non li elimini o non cancelli i dati del sito; non vengono inviati</td></tr>
         <tr><td>Posizione</td><td>Mostrarti sulla mappa, solo se premi «La mia posizione»</td><td>Consenso dato al browser</td><td>Non viene inviata né salvata dall’app</td></tr>
       </table>
       <h3>Statistiche</h3>
@@ -440,14 +449,14 @@
       </ul>
       <p>La pagina di PalermoHub che può ospitare l’app è un sito distinto da questa applicazione.</p>
       <h3>Memoria del browser</h3>
-      <p>L’app salva sul tuo dispositivo voci che iniziano per <code>simulatore-traffico-</code>: preferenze, scelta sulle statistiche e rifiuto dell’invito a installare.</p>
+      <p>L’app salva sul tuo dispositivo voci che iniziano per <code>simulatore-traffico-</code>: preferenze, scelta sulle statistiche, rifiuto dell’invito a installare e, sul sito, gli eventi che salvi. «Scarica file» mette una copia dell’evento sul tuo dispositivo; «Apri file» la legge nel browser, senza inviarla.</p>
       <h3>Link condivisi</h3>
       <p>Il link di «Condividi quello che vedi» contiene vista, evento, filtri, testo cercato e scheda aperta. Non contiene la tua posizione né il testo di «Decifra la PA». Chi riceve il link vede quei dati; non inserire dati personali nella ricerca prima di condividere.</p>
       <h3>«Decifra la PA»</h3>
       <p>La pagina non interroga nessuna intelligenza artificiale. Il testo esce dal browser solo se usi «Apri» o «Condividi», o se lo incolli tu: da quel momento vale l’informativa del servizio che scegli.</p>
       <h3>I tuoi diritti</h3>
       <p>Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità, opporti al trattamento e revocare il consenso (artt. 15–22 e 7 del GDPR). Puoi presentare reclamo al <a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
-      <p class="tenue">Aggiornata il 28 novembre 2026.</p>
+      <p class="tenue">Aggiornata il 29 novembre 2026.</p>
       <p><button type="button" id="preferenze-cookie">Preferenze cookie</button></p>
     </section>
     <section id="info-guida" aria-label="Guida" hidden>
@@ -486,7 +495,7 @@
           <li><strong>Numeri civici</strong>: compaiono in mappa dallo zoom 16. Vengono da ANNCSU, la posizione è indicativa; dove sono fitti se ne vede solo una parte, avvicinando la mappa ne compaiono altri. Un clic su un numero mostra via, civico, circoscrizione, quartiere e UPL. All’inizio sono attivi: si spengono con l’interruttore in «Opzioni mappa».</li>
           <li>Un <strong>clic su una strada</strong> apre la sua scheda; sulle strade colorate o con un intervento basta anche passarci sopra con il mouse.</li>
         </ul>
-        <p>Nella versione pubblicata come semplice sito («sola lettura») il pannello «Configura» non c’è: si guardano solo i risultati già pronti. Per creare eventi serve il programma di calcolo acceso sul computer.</p>
+        <p><strong>Sul sito</strong> si compone un evento e si vedono chiusure, divieti, orari e posti auto; il traffico non si calcola e «Carica da ordinanza» non c’è. Gli eventi restano solo nel tuo browser: per conservarli o passarli a qualcuno usa <strong>«Scarica file»</strong> e <strong>«Apri file»</strong>. Un evento pubblicato si apre sulle chiusure; se ha un traffico già calcolato lo mostri con il pulsante nel pannello Risultati. Il calcolo richiede il programma acceso sul computer.</p>
       </details>
 
       <details><summary>3. Configurare l’evento, passo per passo</summary>
@@ -611,6 +620,7 @@
       </details>
 
       <details><summary>4. Fare il calcolo</summary>
+        <p class="tenue">Solo con il programma acceso sul computer: sul sito il traffico non si calcola.</p>
         <ol>
           <li><strong>Salva</strong> conserva l’evento senza calcolare. L’intervento lasciato a metà non viene salvato.</li>
           <li><strong>Calcola…</strong> non parte subito: mostra quante ore e quante «situazioni diverse» ci sono, quante <strong>assegnazioni</strong> servono e quanto tempo ci vuole.</li>

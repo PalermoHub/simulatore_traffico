@@ -161,6 +161,7 @@ function disegnaIngorghi(lista, sullEvento) {
 }
 
 async function ricalcolaConSensi() {
+  if (!App.calcolo) { messaggio('Il ricalcolo del traffico non è disponibile online.', true); return; }
   const da = App.risultato.evento;
   const p = await api('piano', 'POST', { evento: da, sensi: true });
   if (!window.confirm(`Ricalcolare tutto l’evento «${da.nome}» tenendo distinti i due sensi? Assegnazioni: ${p.assegnazioni_da_fare}, ${durata(p.secondi_stimati)}.`)) return;
@@ -184,7 +185,7 @@ function bloccoAlternativa(a, soglia, piuDiUna) {
   if (a.flusso_prima !== null && a.spostato !== null) testo(`Sul tratto passavano ${numero(a.flusso_prima)} veic/h; spostati ${numero(a.spostato)}.`);
   if (a.stato === 'direzione_ignota') {
     testo('direzione non distinguibile: ricalcolare', 'avviso');
-    if (App.completa) {
+    if (App.calcolo) {
       parti.push(bottone('Ricalcola con i due sensi', () => ricalcolaConSensi().catch((e) => messaggio(e.message, true))));
     }
     return parti;
@@ -274,8 +275,46 @@ function noteSosta(interventi) {
   return note;
 }
 
+/* Sul sito si guardano prima chiusure e orari: il traffico, se c'è, si apre a richiesta. */
+let trafficoRichiesto = false;
+const haTraffico = () => App.risultato.fette.length > 0;
+const trafficoVisibile = () => haTraffico() && (App.calcolo || trafficoRichiesto);
+
+function momentoPeggiore() {
+  const { peggiore } = App.risultato;
+  if (Number.isInteger(peggiore)) $('fetta').value = String(peggiore);
+}
+
+function mostraChiusure() {
+  const { interventi } = App.risultato.evento;
+  App.mostrato = null;
+  $('fetta').value = '';
+  ['esito', 'ingorghi', 'ramo'].forEach((s) => App.mappa.getSource(s).setData(vuota()));
+  aggiornaInterventi();
+  const quando = riepilogo(interventi);
+  const quante = (tipo, uno, molti) => {
+    const n = new Set(interventi.filter((iv) => iv.tipo === tipo).map((iv) => iv.via)).size;
+    return n ? [`${n} ${n === 1 ? uno : molti}`] : [];
+  };
+  const righe = [
+    ...(quando ? [`Inizio: ${quando.inizio}. Fine: ${quando.fine}.`,
+      `${quando.continuo ? 'Durata' : 'Ore in tutto (non continuative)'}: ${decimale(quando.ore)} h.`] : []),
+    [...quante('chiusura_transito', 'strada chiusa', 'strade chiuse'),
+      ...quante('divieto_sosta_rimozione', 'strada con divieto di sosta', 'strade con divieto di sosta'),
+      ...quante('restringimento', 'strada ristretta', 'strade ristrette')].join(' · '),
+    ...noteSosta(interventi),
+    'In mappa: le strade interessate; passaci sopra per il loro orario.',
+  ];
+  $('chiusure-testo').replaceChildren(...righe.filter(Boolean).map((t) => nuovo('div', t)));
+}
+
 function mostra() {
   const r = App.risultato;
+  const solo = !trafficoVisibile();
+  $('corpo-risultati').classList.toggle('solo-chiusure', solo);
+  $('vedi-traffico').hidden = App.calcolo || !haTraffico();
+  $('vedi-traffico').textContent = trafficoRichiesto ? 'Nascondi il traffico' : 'Mostra dove va il traffico (stima non calibrata)';
+  if (solo) { mostraChiusure(); return; }
   const scelta = $('fetta').value;
   const f = scelta === '' ? null : r.fette[Number(scelta)];
   const dati = f ? (f.stato === 'calcolata' ? r.combinazioni[f.chiave] : null) : r.insieme;
@@ -366,7 +405,9 @@ function controllaSuperato() {
 
 async function apriRisultato(id) {
   if (!id) return;
-  App.risultato = await carica(App.completa ? `api/risultati/${id}` : `data/eventi/${id}.json`);
+  const { completaRisultato } = await import('./strade/file-evento.js');
+  App.risultato = completaRisultato(await carica(App.calcolo ? `api/risultati/${id}` : `data/eventi/${id}.json`), id);
+  trafficoRichiesto = false;
   const tutto = nuovo('option', 'Intero evento (media sulle ore calcolate)');
   tutto.value = '';
   $('fetta').replaceChildren(tutto, ...App.risultato.fette.map((f, n) => {
@@ -378,10 +419,10 @@ async function apriRisultato(id) {
   if (Number.isInteger(peggiore)) {
     const o = $('fetta').options[peggiore + 1];
     o.textContent += ' · momento peggiore';
-    $('fetta').value = String(peggiore);
+    if (trafficoVisibile()) momentoPeggiore();
   }
   $('corpo-risultati').hidden = false;
-  $('esporta').hidden = !App.completa;
+  $('esporta').hidden = !App.calcolo;
   totali();
   apriPannello('dx', true);
   mostraModo('risultato');
@@ -394,19 +435,21 @@ async function apriRisultato(id) {
   }, 300);
 }
 
-/* In locale elenca gli eventi calcolati; in sola lettura quelli esportati. */
+/* Col server elenca gli eventi calcolati; senza, quelli pubblicati. */
 async function elencoRisultati(daAprire) {
+  if (!App.calcolo) document.querySelector('label[for="quale"]').textContent = 'Evento pubblicato';
   let voci = [];
-  if (App.completa) voci = await api('calcolati');
+  if (App.calcolo) voci = await api('calcolati');
   else voci = await carica('data/eventi/indice.json').catch(() => []);
-  const primo = nuovo('option', voci.length ? 'scegli un evento…' : 'nessun evento calcolato');
+  const primo = nuovo('option', voci.length ? 'scegli un evento…' : `nessun evento ${App.calcolo ? 'calcolato' : 'pubblicato'}`);
   primo.value = '';
   $('quale').replaceChildren(primo, ...voci.map((v) => {
     const o = nuovo('option', v.nome);
     o.value = v.id;
     return o;
   }));
-  const id = daAprire || (!App.completa && voci.length ? voci[0].id : '');
+  // sul sito si apre l'ultimo pubblicato: in data/eventi/indice.json i nuovi stanno in fondo
+  const id = daAprire || (!App.calcolo && voci.length ? voci[voci.length - 1].id : '');
   if (id) {
     $('quale').value = id;
     await apriRisultato(id);
@@ -417,6 +460,11 @@ function avviaRisultati() {
   const errore = (e) => messaggio(e.message, true);
   $('quale').addEventListener('change', (e) => apriRisultato(e.target.value).catch(errore));
   $('fetta').addEventListener('change', () => mostraModo('risultato'));
+  $('vedi-traffico').addEventListener('click', () => {
+    trafficoRichiesto = !trafficoRichiesto;
+    if (trafficoRichiesto) momentoPeggiore();
+    mostraModo('risultato');
+  });
   document.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => {
     vista = b.dataset.vista;
     document.querySelectorAll('[data-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));

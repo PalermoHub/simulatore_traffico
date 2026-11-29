@@ -23,15 +23,14 @@ const filtriAttivi = () => DIMENSIONI.filter((d) => filtri[d]).length + (filtri.
 
 /* ---------- dati ---------- */
 async function leggiEventi() {
-  const elenco = App.completa
-    ? await Promise.all([api('eventi'), api('calcolati')])
-    : [[], await carica('data/eventi/indice.json')];
+  const elenco = await Promise.all([App.completa ? api('eventi') : [],
+    App.calcolo ? api('calcolati') : carica('data/eventi/indice.json')]);
   const [salvati, calcolati] = elenco.map((l) => new Map(l.map((v) => [v.id, v])));
   const letti = await Promise.all([...new Set([...salvati.keys(), ...calcolati.keys()])].map(async (id) => {
     try {
       // l'evento salvato è più leggero del risultato, che porta con sé tutto il calcolo
       const e = salvati.has(id) ? await api(`eventi/${id}`)
-        : (await carica(App.completa ? `api/risultati/${id}` : `data/eventi/${id}.json`)).evento;
+        : (await carica(App.calcolo ? `api/risultati/${id}` : `data/eventi/${id}.json`)).evento;
       return { ...e, id, calcolato: calcolati.has(id) };
     } catch (x) { return null; }
   }));

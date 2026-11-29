@@ -179,5 +179,5 @@ function creaTelefono() {
   document.addEventListener('tab-dx', segna);
   new MutationObserver(segna).observe(info, { attributes: true, attributeFilter: ['open'] });
   segna();
-  if (stretto.matches && !App.completa) chiudiFogli();  // in sola lettura sul telefono si parte dalla mappa
+  if (stretto.matches && !App.calcolo) chiudiFogli();  // sul sito, da telefono, si parte dalla mappa
 }

@@ -18,6 +18,8 @@
 !/js/*.js
 !/js/stampa/
 !/js/stampa/*.js
+!/js/strade/
+!/js/strade/*.js
 
 !/img/
 !/img/*.png
@@ -36,6 +38,7 @@
 !/data/ordinanze.json
 !/data/rete.geojson
 !/data/sosta_rete.json
+!/data/strade.json
 !/data/territori_circoscrizione.geojson
 !/data/territori_quartiere.geojson
 !/data/territori_upl.geojson

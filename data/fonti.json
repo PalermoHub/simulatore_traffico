@@ -13,7 +13,7 @@
   {"titolo": "Territorio", "fonti": [
    {"nome": "Basi territoriali: sezioni di censimento", "ente": "ISTAT", "anno": "2011", "uso": "Zone di partenza e arrivo degli spostamenti.", "licenza": "ISTAT CC BY"},
    {"nome": "Sezioni di censimento con residenti", "ente": "ISTAT", "anno": "2021", "uso": "Residenti per circoscrizione, quartiere e UPL.", "licenza": "ISTAT CC BY"},
-   {"nome": "Numeri civici (ANNCSU, archivio nazionale dei numeri civici e delle strade urbane)", "ente": "da assi_stradali_gb.gpkg, progetto DigitalTwin", "anno": "", "uso": "Numeri in mappa dallo zoom 16 e intervalli di civici, indicativi, mostrati per i tratti degli interventi.", "licenza": "da verificare"},
+   {"nome": "Numeri civici (ANNCSU, archivio nazionale dei numeri civici e delle strade urbane)", "ente": "ANNCSU (Agenzia delle Entrate e ISTAT), tramite il progetto DigitalTwin", "anno": "", "uso": "Numeri in mappa dallo zoom 16 e intervalli di civici, indicativi, mostrati per i tratti degli interventi; abbinati alle strade in data/strade.json.", "licenza": "CC BY 4.0"},
    {"nome": "Confini di UPL, quartieri e circoscrizioni", "ente": "progetto DigitalTwin", "anno": "", "uso": "Confini sulla mappa; quartieri e circoscrizioni sono ottenuti unendo le UPL.", "licenza": "da verificare"}
   ]},
   {"titolo": "Controllo del modello e scenari di esempio", "fonti": [

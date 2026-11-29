@@ -22,7 +22,11 @@ const segnato = (n) => (Math.round(n) > 0 ? '+' : '') + numero(n);
 const vuota = () => ({ type: 'FeatureCollection', features: [] });
 
 const App = {
-  mappa: null, rete: null, perArco: new Map(), modello: null, completa: false,
+  mappa: null, rete: null, perArco: new Map(), modello: null,
+  completa: false,  // si può comporre un evento (col server o nel browser)
+  calcolo: false,   // c'è il server: calcolo del traffico, ordinanze, eventi salvati sul computer
+  apiLocale: null,  // senza server: risponde al posto suo (js/strade/)
+  avvisoMemoria: null,  // gli eventi nel browser non si leggono o non si salvano
   territori: {}, risultato: null, mostrato: null, scelta: null, chiScegli: null, vistaDaIndirizzo: false, modo: 'evento', catturando: false,
   ripristino: false, schedaAperta: null,
 };
@@ -40,6 +44,7 @@ async function carica(url) {
 }
 
 async function api(percorso, metodo = 'GET', corpo) {
+  if (App.apiLocale) return App.apiLocale(percorso, metodo, corpo);
   const r = await fetch(`api/${percorso}`, {
     method: metodo,
     headers: corpo ? { 'Content-Type': 'application/json' } : {},
@@ -275,6 +280,26 @@ function limiti() {
   ].map((t) => nuovo('li', t)));
 }
 
+/* Senza server si compone lo stesso: le richieste le serve il browser. Falso = resta la sola lettura. */
+async function preparaSenzaServer() {
+  try {
+    const c = await fetch('data/strade.json', { method: 'HEAD' });
+    if (!c.ok) return false;
+    const [{ creaApiPigra }, { creaArchi }, { archivio }] = await Promise.all(
+      ['./strade/api-browser.js', './strade/rete.js', './strade/eventi-locali.js'].map((m) => import(m)));
+    let memoria = null;
+    try { memoria = window.localStorage; } catch { /* dati del sito bloccati: lo dirà al salvataggio */ }
+    const salvati = archivio(memoria);
+    App.avvisoMemoria = salvati.problema();
+    App.apiLocale = creaApiPigra({ archivio: salvati, caricaDati: async () => {
+      const [strade, sostaRete] = await Promise.all([carica('data/strade.json'), leggiSostaRete()]);
+      if (!Object.keys(sostaRete).length) throw new Error('posti auto non letti');
+      return { rete: creaArchi(App.rete, strade), civici: strade.civici, sostaRete };
+    } });
+    return true;
+  } catch { return false; }
+}
+
 async function avvia() {
   try {
     const [rete, modello, fonti] = await Promise.all(['data/rete.geojson', 'data/modello.json', 'data/fonti.json'].map(carica));
@@ -285,11 +310,12 @@ async function avvia() {
     limiti();
     // il server di calcolo esiste solo in locale: online non lo si cerca nemmeno
     const locale = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    App.completa = locale && await api('stato').then((s) => s.ok === true, () => false);
+    App.calcolo = locale && await api('stato').then((s) => s.ok === true, () => false);
+    App.completa = App.calcolo || await preparaSenzaServer();
 
     // un indirizzo con #zoom/lat/lon vince sulla vista iniziale, anche sull'inquadratura del primo risultato
     const condiviso = await leggiStatoIniziale();
-    App.vistaDaIndirizzo = (!App.completa || Boolean(condiviso)) && /^#\d/.test(window.location.hash);
+    App.vistaDaIndirizzo = (!App.calcolo || Boolean(condiviso)) && /^#\d/.test(window.location.hash);
     // mappa sempre piatta e col nord in alto: niente rotazione né inclinazione, da mouse, dita, tastiera o indirizzo
     App.mappa = new maplibregl.Map({ container: 'mappa', style: stileBase(temaMappa), center: [13.3515, 38.1235], zoom: 12.6, hash: true,
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0 });
@@ -326,8 +352,10 @@ async function avvia() {
     creaTelefono();
     if (App.completa) avviaEvento();
     else $('sola-lettura').hidden = false;
+    $('solo-browser').hidden = !(App.completa && !App.calcolo);
     mostraModo(App.completa ? 'evento' : 'risultato');
     await elencoRisultati();
+    if (App.avvisoMemoria) messaggio(`Attenzione: ${App.avvisoMemoria}.`, true);
     if (condiviso) await applicaStato(condiviso);
     ripulisciIndirizzo();
   } catch (e) {

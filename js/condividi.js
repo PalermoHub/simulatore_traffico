@@ -156,7 +156,7 @@ async function condividiVista() {
   const stato = raccogliStato();
   const inPreparazione = App.completa && App.modo === 'evento' && evento.interventi.length > 0;
   // online l'elenco contiene solo eventi pubblicati: nessuna lettura, o Safari non apre la condivisione
-  const daTogliere = App.completa && Boolean(stato.ev) && !(await eventoPubblicato(stato.ev));
+  const daTogliere = App.calcolo && Boolean(stato.ev) && !(await eventoPubblicato(stato.ev));
   if (daTogliere) { delete stato.ev; delete stato.fetta; delete stato.vista; }
   const avviso = daTogliere || inPreparazione ? ' L’evento salvato su questo computer non si riaprirà dal link.' : '';
   if (avviso) messaggio(avviso.trim(), true);
