@@ -543,7 +543,7 @@
         <p class="avviso"><strong>Attenzione, per gli incidenti il modello è ancora meno adatto.</strong> Calcola la situazione in cui tutti sanno già del blocco e hanno scelto un’altra strada. In un incidente improvviso molti non lo sanno e restano in coda, e il modello le code non le calcola. Può servire a ragionare su dove potrebbe spostarsi il traffico se il blocco dura. <strong>Non va usato per gestire un’emergenza in corso.</strong> Anche il calcolo richiede tempo.</p>
         <h3>② Interventi</h3>
         <p>Un intervento è una cosa che succede a una strada. Per ognuno rispondi a tre domande: <strong>dove, cosa, quando</strong>.</p>
-        <figure><img src="img/guida/intervento.jpg" width="366" height="1538" loading="lazy" alt="Modulo di un nuovo intervento: in Dove un elenco di tre vie, due accese e una spenta; poi Cosa, Quando con un periodo continuo e uno ripetuto, e il pulsante Aggiungi 2 interventi">
+        <figure><img src="img/guida/intervento.jpg" width="366" height="1601" loading="lazy" alt="Modulo di un nuovo intervento: in Dove un elenco di tre vie, due accese e una spenta; poi Cosa, Quando con un periodo continuo e uno ripetuto, e il pulsante Aggiungi 2 interventi">
           <figcaption>Il modulo: Dove, Cosa, Quando. Qui l’elenco ha tre vie e una è spenta: aggiungendo nascono due interventi.</figcaption></figure>
         <p><strong>a. Dove</strong> (domanda «Cosa chiudi?»)</p>
         <ul>
@@ -551,7 +551,7 @@
           <li><strong>Tratto</strong>: premi «Clic A e B in mappa» (il pulsante si trova solo qui), clicca dove comincia e poi dove finisce, sulla stessa via. Con <strong>«Fino agli incroci»</strong> (la scelta di partenza) il tratto si allunga fino agli incroci. Con <strong>«Esattamente dove clicco»</strong> si ferma nei due punti cliccati, anche su una strada senza nome: mappa e posti auto usano solo quella parte, mentre nel calcolo del traffico l’intervento vale per l’arco intero.</li>
           <li><strong>Punto</strong>: un solo clic. Prende un solo segmento, in genere da un incrocio al successivo.</li>
           <li><strong>Civici</strong>: la sola parte di una via fra due numeri civici (vedi «Chiudere solo fra due civici», qui sotto).</li>
-          <li><strong>Disegno</strong>: una linea a mano, dove la mappa non ha una strada (vie pedonali, piazze, slarghi, passaggi). Scrivi il <strong>nome del luogo</strong>, premi «Disegna in mappa» e clicca un punto dopo l’altro; chiudi con <strong>«Fine disegno»</strong> o con un doppio clic. Nella barra sopra la mappa ci sono anche «Annulla ultimo punto» e «Annulla» (o il tasto Esc). Poi scegli tipo e date. Chiusa la linea, sotto «Strade sotto la linea» compaiono le strade della rete che la linea segue (in mappa: fascia sottile; più larga quando spuntata). <strong>Spunta quelle che l’evento tocca davvero</strong>: solo quelle entrano nel calcolo del traffico e nel conteggio dei posti auto. Senza spunte il disegno resta solo in mappa. Nel traffico vale l’arco intero, nei due sensi; per il restringimento indica anche capacità o velocità. Una strada solo attraversata dalla linea non viene proposta. Dove sotto la linea non c’è una strada (per esempio in mezzo a una piazza) il calcolo non cambia, e la nota del disegno dice quanti metri sono. Il tratto disegnato compare in mappa con un puntinato bianco, nell’elenco, in stampa e nel file dell’evento. Per cambiare la linea usa «Modifica» e poi «Ridisegna». Il link di «Condividi» porta solo la vista: per passare un evento con i disegni usa il file.</li>
+          <li><strong>Disegno</strong>: una linea a mano libera, dove la mappa non ha una strada (vedi «Disegno a mano libera», qui sotto).</li>
           <li><strong>Riusa un tratto</strong>: riprende la strada di un intervento già inserito. Il menu compare quando ce n’è almeno uno.</li>
           <li><strong>Elenco di vie</strong>: in un intervento nuovo ogni scelta aggiunge una riga, così più vie entrano in una volta con lo stesso «Cosa» e lo stesso «Quando».
             <ul>
@@ -578,6 +578,33 @@
           <li><strong>Periodo ripetuto</strong>: stesso orario in più giorni. Esempio: dalle 08:00 alle 18:00, ogni lunedì e martedì del mese. Se l’ora di fine viene prima di quella di inizio, si finisce il giorno dopo.</li>
         </ul>
         <p>Alla fine premi <strong>Aggiungi intervento</strong> (o «Aggiungi … interventi»). Finché non lo premi, l’intervento non fa parte dell’evento. L’elenco «Inseriti» permette di modificare, duplicare o eliminare; si può fare anche dalla mappa (vedi «Correggere dalla mappa»).</p>
+        <h3>Disegno a mano libera</h3>
+        <p>Serve dove la mappa non ha una strada: vie pedonali, piazze, slarghi, passaggi. Disegni tu una linea, punto dopo punto.</p>
+        <ol>
+          <li>In «Cosa chiudi?» premi <strong>Disegno</strong> e scrivi il <strong>nome del luogo</strong> (obbligatorio).</li>
+          <li>Premi <strong>Disegna in mappa</strong> e clicca un punto dopo l’altro. In fondo alla mappa compare una barra con «Annulla ultimo punto», <strong>«Fine disegno»</strong> e «Annulla» (o il tasto Esc). Per chiudere la linea vale anche un doppio clic.</li>
+        </ol>
+        <figure><img src="img/guida/disegno-linea.jpg" width="1500" height="920" loading="lazy" alt="Linea di cinque punti in corso di disegno vicino al Teatro Massimo, con i pulsanti Annulla ultimo punto, Fine disegno e Annulla sopra la mappa">
+          <figcaption>La linea in corso, con la barra dei comandi in basso.</figcaption></figure>
+        <ol start="3">
+          <li>Chiusa la linea, sotto <strong>«Strade sotto la linea»</strong> compaiono le strade della rete che la linea segue. In mappa hanno una fascia sottile, che si allarga quando le spunti. Una strada solo attraversata dalla linea non viene proposta.</li>
+          <li><strong>Spunta quelle che l’evento tocca davvero.</strong> All’inizio nessuna è spuntata: solo quelle che spunti entrano nel calcolo del traffico e nel conteggio dei posti auto. Senza spunte il disegno resta solo in mappa.</li>
+        </ol>
+        <figure><img src="img/guida/disegno-modulo.jpg" width="366" height="442" loading="lazy" alt="Modalità Disegno con il nome del luogo, la lunghezza della linea, la casella di Via Volturno spuntata e la nota sui metri senza una strada confermata">
+          <figcaption>Una strada spuntata. La nota dice che cosa conta nel calcolo e quanti metri restano fuori.</figcaption></figure>
+        <figure><img src="img/guida/disegno-mappa.jpg" width="1500" height="920" loading="lazy" alt="La linea chiusa: il primo tratto segue Via Volturno, evidenziata da una fascia; il resto attraversa lo slargo del teatro">
+          <figcaption>La prima parte della linea segue Via Volturno (con la fascia). Il resto è nello slargo: lì il calcolo non cambia.</figcaption></figure>
+        <ol start="5">
+          <li>Indica «Cosa» e «Quando», poi premi <strong>Aggiungi intervento</strong>. Per il restringimento di un disegno con strade spuntate indica anche la capacità che resta o la velocità massima.</li>
+        </ol>
+        <ul>
+          <li><strong>Nel traffico</strong> vale l’arco intero di ogni strada spuntata, nei due sensi. Dove sotto la linea non c’è una strada confermata il calcolo non cambia, e la nota del disegno dice quanti metri sono.</li>
+          <li><strong>Dove si vede</strong>: il disegno aggiunto compare in mappa con un puntinato bianco, nell’elenco «Inseriti», in stampa e nel file dell’evento.</li>
+          <li><strong>Correggere</strong>: premi «Modifica». Per cambiare la linea usa poi «Ridisegna».</li>
+          <li><strong>Passare l’evento a qualcuno</strong>: il link di «Condividi» porta solo la vista. Per un evento con i disegni usa il file.</li>
+        </ul>
+        <figure><img src="img/guida/disegno-inserito.jpg" width="1500" height="920" loading="lazy" alt="Il disegno aggiunto: linea rossa con puntinato bianco in mappa e, a sinistra, la voce nell’elenco Inseriti con la nota sui metri senza strada confermata">
+          <figcaption>Il disegno aggiunto: puntinato bianco in mappa e voce in «Inseriti».</figcaption></figure>
         <h3>Chiudere solo fra due civici</h3>
         <p>Serve quando il tratto comincia e finisce a metà della strada, per esempio «via Dante, dal civico 12 al civico 60». La linea parte <strong>di fronte al primo civico</strong> e finisce <strong>di fronte al secondo</strong>, senza arrivare agli incroci.</p>
         <ol>
@@ -658,7 +685,7 @@
         </ol>
         <p><strong>Che cos’è un’assegnazione?</strong> È una prova completa: il modello distribuisce tutte le auto sulle strade. Ne servono diverse perché il traffico cambia secondo la fascia oraria, il tipo di giorno e quali chiusure sono attive. Ognuna dura circa 3 minuti. Quelle già fatte non si ripetono.</p>
         <p>Se un campo manca, viene bordato di rosso e un messaggio dice che cosa fare. Se modifichi l’evento dopo il calcolo, i risultati sono vecchi: un avviso lo segnala e bisogna ricalcolare.</p>
-        <figure><img src="img/guida/calcola.jpg" width="319" height="208" loading="lazy" alt="Riquadro di conferma del calcolo con i pulsanti Avvia il calcolo e Non ora">
+        <figure><img src="img/guida/calcola.jpg" width="319" height="182" loading="lazy" alt="Riquadro di conferma del calcolo con i pulsanti Avvia il calcolo e Non ora">
           <figcaption>La conferma prima del calcolo: dice quante assegnazioni mancano e quanto tempo serve circa. Se è tutto già in memoria, lo scrive.</figcaption></figure>
       </details>
 
@@ -705,7 +732,7 @@
       </details>
 
       <details><summary>6. Leggere le legende</summary>
-        <p>Le legende sono due. Sono anche <strong>filtri</strong>: un clic su una voce la nasconde (diventa sbarrata), un altro clic la rimostra. Nascondere non cambia il calcolo.</p>
+        <p>Le legende sono due. Sono anche <strong>filtri</strong>: un clic su una voce lascia in mappa solo quella (le altre diventano sbarrate), un altro clic sulla stessa voce le riaccende tutte. Filtrare non cambia il calcolo.</p>
         <h3>Legenda dell’evento (in basso a destra)</h3>
         <p>In alto riporta <strong>inizio e fine</strong> dell’evento; in basso il <strong>numero di strade</strong> e la <strong>durata</strong>. Valgono per l’evento intero, anche quando guardi un singolo momento. Se l’evento ha pause, la durata diventa «ore in tutto» e conta solo le ore con interventi. Accanto a ogni voce c’è il cartello stradale, ripetuto nell’elenco «Strade interessate» e nei riquadri che compaiono passando sulle strade.</p>
         <ul>
@@ -777,7 +804,7 @@
           <li><strong>Soglia di rumore</strong>: sotto questo valore una differenza non si legge.</li>
         </ul>
         <p class="avviso"><strong>Un totale negativo non vuol dire che il traffico migliora.</strong> Le auto «senza percorso» non vengono messe in strada, quindi i loro chilometri e il loro tempo non si contano. Se ce ne sono, leggi i totali con molta cautela.</p>
-        <figure><img src="img/guida/pannello-numeri.jpg" width="386" height="649" loading="lazy" alt="Pulsanti Differenza, Prima, Con l’evento, indicatori e tabella sull’intero evento">
+        <figure><img src="img/guida/pannello-numeri.jpg" width="386" height="668" loading="lazy" alt="Pulsanti Differenza, Prima, Con l’evento, indicatori e tabella sull’intero evento">
           <figcaption>I tre pulsanti, i numeri del momento e la tabella sull’intero evento.</figcaption></figure>
         <h3>Sull’intero evento</h3>
         <p>Somma i momenti calcolati, tenendo conto di quanto durano, divisi in feriale, sabato, festivo e totale. Controlla quante ore hanno la <strong>domanda ipotizzata</strong> e quante sono «non calcolate». «n.d.» vuol dire dato non disponibile.</p>
@@ -861,7 +888,7 @@
 
         <h3>Passo 6. Le voci «Da completare»</h3>
         <p>Ogni voce mostra tipo, via, il luogo <strong>come è scritto nell’ordinanza</strong> e uno o più motivi.</p>
-        <figure><img src="img/guida/ord-sospesi.jpg" width="366" height="1232" loading="lazy" alt="Elenco Da completare con tre voci, ciascuna con il motivo e i pulsanti Completa e Scarta">
+        <figure><img src="img/guida/ord-sospesi.jpg" width="366" height="1052" loading="lazy" alt="Elenco Da completare con tre voci, ciascuna con il motivo e i pulsanti Completa e Scarta">
           <figcaption>Passo 6: i motivi, voce per voce.</figcaption></figure>
 
         <h3>Che cosa vuol dire ogni motivo, e che cosa fare</h3>
@@ -870,7 +897,7 @@
           <li><strong>«forse manca un pezzo»</strong>: ci sono tratti senza nome, attaccati alla via, con i suoi civici. Sono tratteggiati e non compresi. Controlla prima che facciano parte dell’ordinanza, poi <strong>clicca sul tratteggio</strong>: il pezzo collegato si aggiunge e diventa una linea continua. Durante «Completa» un secondo clic lo toglie. Si può fare anche dopo aver aggiunto la voce: il pezzo entra nell’elenco con tipo e date della voce; controllali e premi «Aggiungi». Il tratteggio non risponde durante «Modifica», in «Disegno» e sul risultato calcolato. Nei restringimenti ricontrolla la percentuale.</li>
           <li><strong>«… non trovata: forse …»</strong>: il nome è scritto in modo diverso dalla mappa (per esempio «Donizzetti» e «Donizetti», oppure manca il nome di battesimo: «Piazza Verdi»). Il suggerimento <strong>non si applica da solo</strong>: nella scheda premi <strong>«Usa …»</strong> sul nome giusto. Quando hai scelto per tutti i nomi dubbi, il tratto si ricalcola: se non manca altro l’intervento viene inserito, altrimenti la voce resta con i motivi rimasti. Un avviso ricorda che il nome l’hai corretto tu. Per le voci salvate prima di questa funzione ricarica l’ordinanza.</li>
           <li><strong>«… può essere più di una via»</strong>: sono elencate le possibilità; premi «Usa …» su quella giusta.</li>
-          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non c’è, premi «Completa», passa a <strong>«Disegno»</strong> e disegnala: la voce esce da «Da completare». Il disegno entra nel calcolo solo se sotto la linea c’è una strada della rete e la spunti; altrimenti resta solo in mappa.</li>
+          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non c’è, premi «Completa», passa a <strong>«Disegno»</strong> e disegnala: la voce esce da «Da completare». Il disegno entra nel calcolo solo se sotto la linea c’è una strada della rete e la spunti; altrimenti resta solo in mappa. Come si fa: sezione 3, «Disegno a mano libera».</li>
           <li><strong>«… non si incontra con …»</strong>, <strong>«… in più punti distanti»</strong>, <strong>«i due incroci non risultano collegati»</strong>: la mappa non permette di ricavare il tratto. Guarda dove sono le strade e scegli in mappa.</li>
           <li><strong>«indica pezzi distanti, forse vie diverse»</strong>: lo stesso nome compare in zone lontane. Scegli in mappa il pezzo giusto.</li>
           <li><strong>«date e orari non indicati»</strong> o <strong>«date o orari mancanti o non validi: …»</strong>: l’ordinanza non li scrive (per esempio «dalla data di inizio lavori che la ditta comunicherà»). Inseriscili solo se li conosci da una fonte sicura.</li>
@@ -897,7 +924,7 @@
           <li>Nei periodi ripetuti, <strong>00:00 in «dalle ore» e in «alle ore»</strong> vuol dire <strong>tutto il giorno</strong>.</li>
           <li>Per i periodi senza interruzioni, le «ore 24:00» di un giorno sono le 00:00 del giorno dopo.</li>
         </ul>
-        <figure><img src="img/guida/ord-completa-date.jpg" width="366" height="1383" loading="lazy" alt="Editore compilato dall’ordinanza con la capacità e il giorno di inizio ancora vuoti">
+        <figure><img src="img/guida/ord-completa-date.jpg" width="366" height="1446" loading="lazy" alt="Editore compilato dall’ordinanza con la capacità e il giorno di inizio ancora vuoti">
           <figcaption>Passo 8: i campi vuoti sono quelli che l’ordinanza non scrive.</figcaption></figure>
 
         <p><strong>Scarta</strong> toglie una voce, dopo conferma. Usalo quando non riguarda il traffico delle auto o la strada non è nella rete. Ricorda che quello che scarti <strong>non entra nel calcolo</strong>.</p>
