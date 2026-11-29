@@ -89,13 +89,13 @@ export function contenutiStampa() {
   const causa = motivoCausa(causaMostrata());
   const motivo = causa ? `Motivo: ${causa}` : '';
   const quando = r ? { titolo: 'Quando', info: {
-    inizio: r.inizio, fine: r.fine, durata: `${decimale(r.ore)}H`, durataNome: r.continuo ? 'durata' : 'ore in tutto',
+    inizio: r.inizio, fine: r.fine, durata: riquadroDurata(r).numero, durataNome: riquadroDurata(r).nome,
     strade: new Set(eventoIntero().map((iv) => iv.via)).size,
     nota: [motivo && `${motivo}.`, r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: l’elenco riporta le vie, non i singoli orari.' : ''].filter(Boolean).join(' '),
   }, voci: [
     ...(motivo ? [{ testo: motivo }] : []),
     { testo: `Inizio: ${r.inizio}` }, { testo: `Fine: ${r.fine}` },
-    { testo: `Durata: ${decimale(r.ore)} ore${r.continuo ? '' : ' in tutto'}` },
+    { testo: `Durata: ${durataLeggibile(r.ore).valore} ${durataLeggibile(r.ore).unita}${r.continuo ? '' : ' in tutto'}` },
     ...(r.continuo ? [] : [{ testo: 'Non continuativo', nota: true }]),
     ...(r.diversi ? [{ testo: 'Orari diversi tra le strade', nota: true }] : []),
   ] } : null;

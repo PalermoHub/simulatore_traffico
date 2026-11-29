@@ -97,6 +97,19 @@ function riepilogo(interventi) {
     diversi: new Set(interventi.map((iv) => JSON.stringify(iv.periodi))).size > 1 };
 }
 
+/* Oltre tre giorni le ore diventano illeggibili: si passa ai giorni di 24 ore. */
+function durataLeggibile(ore) {
+  return ore > 72 ? { valore: decimale(Math.round(ore / 2.4) / 10), unita: 'giorni' }
+    : { valore: decimale(ore), unita: 'ore' };
+}
+
+/* Numero e didascalia del riquadro «Durata», comuni a legenda e stampa. */
+function riquadroDurata(r) {
+  const { valore, unita } = durataLeggibile(r.ore);
+  if (unita === 'ore') return { numero: `${valore}H`, nome: r.continuo ? 'durata' : 'ore in tutto' };
+  return { numero: valore, nome: r.continuo ? 'giorni di durata' : 'giorni in tutto' };
+}
+
 /* La causa dell'evento mostrato: quello in preparazione o quello calcolato. */
 const causaMostrata = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.causa;
 
@@ -126,8 +139,9 @@ function disegnaInformazioni(interventi) {
   if (!r) { $('info-nota').textContent = ''; return; }
   $('info-inizio').textContent = r.inizio;
   $('info-fine').textContent = r.fine;
-  $('info-durata').textContent = `${decimale(r.ore)}H`;
-  $('info-durata-nome').textContent = r.continuo ? 'durata' : 'ore in tutto';
+  const durata = riquadroDurata(r);
+  $('info-durata').textContent = durata.numero;
+  $('info-durata-nome').textContent = durata.nome;
   $('info-nota').textContent = [r.continuo ? '' : 'Non continuativo.',
     r.diversi ? 'Orari diversi tra le strade: passa sopra una strada per il suo.' : ''].filter(Boolean).join(' ');
 }
