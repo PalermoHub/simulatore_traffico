@@ -45,6 +45,12 @@
 !/data/eventi/
 !/data/eventi/indice.json
 !/data/eventi/capodanno-2026.json
+!/data/eventi/corso-alberto-amedeo-piattaforma-al-trib-4b87b0.json
+!/data/eventi/viale-strasburgo-217-221-piattaforma-aer-78462b.json
+!/data/eventi/via-la-lumia-scavi-open-fiber-o-d-2243-26360e.json
+!/data/eventi/via-bono-cairoli-scavi-chiusura-totale-o-c9ce59.json
+!/data/eventi/via-e-basile-cantiere-tram-o-d-2252-657690.json
+!/data/eventi/piazza-verdi-spettacolo-dei-carabinieri--d400b0.json
 
 # Aggiornamento orario dell'elenco ordinanze (GitHub Action)
 !/.github/
