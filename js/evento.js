@@ -617,7 +617,7 @@ function avviaEvento() {
   const prova = (f) => async (...a) => {
     try { messaggio(''); await f(...a); } catch (e) { messaggio(e.message, true); }
   };
-  $('nome').addEventListener('input', (e) => { evento.nome = e.target.value; $('conferma').hidden = true; aggiornaRiassunti(); });
+  $('nome').addEventListener('input', (e) => { evento.nome = e.target.value; $('conferma').hidden = true; aggiornaRiassunti(); disegnaTitoloInfo(); });
   $('causa').addEventListener('change', (e) => {
     evento.causa = e.target.value;
     mostraCausaNelMotivo();

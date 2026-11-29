@@ -289,7 +289,7 @@ function rigaDisegno(d) {
 /* ---------- schede in mappa ---------- */
 function schedaDisegno(d) {
   const box = nuovo('div', undefined, 'popup');
-  box.append(nuovo('strong', d.nome), nuovo('div', `${numero(lunghezzaLinea(d.linea))} m`), schedaIntervento(comeVoce(d)),
+  box.append(...rigaTitolo(), nuovo('strong', d.nome), nuovo('div', `${numero(lunghezzaLinea(d.linea))} m`), schedaIntervento(comeVoce(d)),
     nuovo('div', notaDisegno(d), 'stato-luogo'));
   return box;
 }

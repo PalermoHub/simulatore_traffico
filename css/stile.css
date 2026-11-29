@@ -90,6 +90,10 @@ details.altri { margin-top:4px; } details.altri summary { font-weight:400; font-
 .periodo { border-left:3px solid var(--linea); padding-left:8px; margin:6px 0; }
 .piccola { font-weight:400; font-size:13px; }
 #info-motivo { font-weight:700; max-width:240px; overflow-wrap:anywhere; }
+/* titolo dell'evento, nel riquadro informazioni e in testa a tooltip e popup */
+#info-titolo, .titolo-evento { font-weight:700; overflow-wrap:anywhere; }
+#info-titolo { margin:2px 4px 6px; }
+.titolo-evento { margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid var(--leg-bordo); }
 #modalita { margin:4px 0; flex-wrap:wrap; }
 #modalita button { flex:1 1 auto; min-width:0; padding:7px 4px; font-size:14px; }
 #da-civici { margin:6px 0; }

@@ -100,10 +100,22 @@ function riepilogo(interventi) {
 /* La causa dell'evento mostrato: quello in preparazione o quello calcolato. */
 const causaMostrata = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.causa;
 
+/* Il titolo dell'evento mostrato, lo stesso del menu «Evento pubblicato»; vuoto se non ha ancora un nome. */
+const titoloMostrato = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.nome?.trim() || '';
+
+function disegnaTitoloInfo() {
+  $('info-titolo').textContent = titoloMostrato();
+  $('info-titolo').hidden = !titoloMostrato();
+}
+
+/* In testa a tooltip e popup: nessun elemento se l'evento non ha nome. */
+const rigaTitolo = () => (titoloMostrato() ? [nuovo('div', titoloMostrato(), 'titolo-evento')] : []);
+
 /* Riquadro informazioni in cima alla legenda: riguarda l'evento intero, non il momento o i filtri. */
 function disegnaInformazioni(interventi) {
   const r = riepilogo(interventi);
   const causa = motivoCausa(causaMostrata());
+  disegnaTitoloInfo();
   $('info-motivo').hidden = !causa;
   $('info-motivo').textContent = causa ? `Motivo: ${causa}` : '';
   $('info-quando').hidden = !r;
@@ -262,7 +274,7 @@ function schedaIntervento(iv, comandi) {
 /* Per l'arco i: via e civici una volta sola, poi un blocco per ogni intervento che ne comprende la `parte`. */
 function schedeInterventi(i, parte = [[0, 1]]) {
   let intestazione = '';
-  return vociSulleStrade()
+  const schede = vociSulleStrade()
     .filter((iv) => !tipiNascosti.has(iv.tipo))
     .filter((iv) => iv.tratto.some((a) => App.perArco.get(a.arco_id) === i && siSovrappongono(intervalliVoce(a), parte)))
     .flatMap((iv) => {
@@ -273,6 +285,7 @@ function schedeInterventi(i, parte = [[0, 1]]) {
       intestazione = dove;
       return [nuovo('div', dove), box];
     });
+  return schede.length ? [...rigaTitolo(), ...schede] : [];
 }
 
 function chiudiSuggerimento() {
