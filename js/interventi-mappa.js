@@ -150,7 +150,8 @@ function raggruppaVie(interventi, oggetto) {
     const v = vie.get(nomeChiave) || { nome: iv.via, tipi: new Set(), archi: [], parti: [], linee: [], tratti: new Map(), posti: [] };
     v.tipi.add(iv.tipo);
     if (iv.disegno) v.linee.push(iv.linea);
-    else if (contaPosti(iv)) v.posti.push(iv.posti);
+    // di un disegno i posti ci sono solo se ha strade confermate
+    if (contaPosti(iv) && (!iv.disegno || iv.posti)) v.posti.push(iv.posti);
     // lo stesso tratto con più interventi si misura una volta sola; tratti diversi non si sommano
     const chiave = iv.disegno ? iv.id : chiaveRiga({ archi: iv.tratto });
     const t = v.tratti.get(chiave) || { tipi: new Set(), motivi: new Set(), misura: misura(iv) };
@@ -196,10 +197,16 @@ function disegnaElenco(interventi) {
   }));
 }
 
+/* Ciò che si colora sulle strade: gli interventi del momento e le strade confermate sotto i disegni.
+   Elenco, riquadro e stampa contano invece il disegno come una voce sola. */
+const vociSulleStrade = () => [...interventiMostrati(), ...disegniMostrati().flatMap(interventiDaDisegno)];
+
 /* Totale dei posti: tutti gli interventi del momento, anche quelli spenti in legenda. */
 function disegnaTotalePosti() {
-  const esclusi = disegniMostrati().some(contaPosti) ? ['I tratti disegnati a mano sono esclusi.'] : [];
-  $('totale-posti').replaceChildren(...[...testiTotale(totaliEvento(interventiMostrati())), ...esclusi].map((t) => nuovo('div', t)));
+  const disegni = disegniMostrati();
+  const esclusi = disegni.some((d) => contaPosti(d) && !agganciato(d))
+    ? ['I tratti disegnati a mano senza strade confermate sono esclusi.'] : [];
+  $('totale-posti').replaceChildren(...[...testiTotale(totaliEvento(vociSulleStrade())), ...esclusi].map((t) => nuovo('div', t)));
 }
 
 function aggiornaInterventi() {
@@ -208,12 +215,13 @@ function aggiornaInterventi() {
   disegnaPunti();
   const tutti = interventiMostrati();
   const mostrati = tutti.filter((iv) => !tipiNascosti.has(iv.tipo));
+  const inMappa = vociSulleStrade().filter((iv) => !tipiNascosti.has(iv.tipo));
   const chiusure = new Map();  // arco → parti chiuse
-  mostrati.filter((iv) => iv.tipo === 'chiusura_transito').flatMap((iv) => iv.tratto)
+  inMappa.filter((iv) => iv.tipo === 'chiusura_transito').flatMap((iv) => iv.tratto)
     .forEach((c) => chiusure.set(c.arco_id, [...(chiusure.get(c.arco_id) || []), ...intervalliVoce(c)]));
   // «chiuso» solo se una chiusura tocca proprio questa parte: lo stesso arco non basta
   const chiusa = (voce) => siSovrappongono(intervalliVoce(voce), chiusure.get(voce.arco_id) || []);
-  const features = mostrati.flatMap((iv) => iv.tratto.flatMap((voce) => {
+  const features = inMappa.flatMap((iv) => iv.tratto.flatMap((voce) => {
     const i = App.perArco.get(voce.arco_id);
     if (i === undefined) return [];
     const geometry = lineaVoce(voce);
@@ -254,7 +262,7 @@ function schedaIntervento(iv, comandi) {
 /* Per l'arco i: via e civici una volta sola, poi un blocco per ogni intervento che ne comprende la `parte`. */
 function schedeInterventi(i, parte = [[0, 1]]) {
   let intestazione = '';
-  return interventiMostrati()
+  return vociSulleStrade()
     .filter((iv) => !tipiNascosti.has(iv.tipo))
     .filter((iv) => iv.tratto.some((a) => App.perArco.get(a.arco_id) === i && siSovrappongono(intervalliVoce(a), parte)))
     .flatMap((iv) => {
@@ -374,9 +382,11 @@ function suggerisciDisegno(lngLat, d) {
 
 function creaInterventi() {
   const m = App.mappa;
-  document.querySelectorAll('#legenda-interventi [data-tipo]').forEach((b) => b.addEventListener('click', () => {
-    if (!tipiNascosti.delete(b.dataset.tipo)) tipiNascosti.add(b.dataset.tipo);
-    b.setAttribute('aria-pressed', String(!tipiNascosti.has(b.dataset.tipo)));
+  const voci = [...document.querySelectorAll('#legenda-interventi [data-tipo]')];
+  voci.forEach((b) => b.addEventListener('click', () => {
+    // contano solo le voci in vista: un tipo che l'evento non ha ancora non va spento in anticipo
+    isola(tipiNascosti, b.dataset.tipo, voci.filter((x) => !x.hidden).map((x) => x.dataset.tipo));
+    voci.forEach((x) => x.setAttribute('aria-pressed', String(!tipiNascosti.has(x.dataset.tipo))));
     aggiornaInterventi();
   }));
   m.addSource('interventi', { type: 'geojson', data: vuota() });

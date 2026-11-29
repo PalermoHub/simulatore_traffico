@@ -45,7 +45,7 @@ function trattiRimasti(da) {
     const dati = App.mappa.getSource('esito').serialize().data.features;
     return indiciVisibili(dati, vista, App.mostrato ? App.mostrato.soglia : 20, trafficoNascosto, $('fetta').value === '');
   }
-  return interventiMostrati().filter((iv) => !tipiNascosti.has(iv.tipo))
+  return vociSulleStrade().filter((iv) => !tipiNascosti.has(iv.tipo))
     .flatMap((iv) => iv.tratto.map((a) => App.perArco.get(a.arco_id))).filter((i) => i !== undefined);
 }
 

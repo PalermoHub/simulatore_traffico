@@ -536,8 +536,8 @@ async function preparaCalcolo() {
       : 'Tutti i calcoli sono già in memoria: risultato quasi immediato.'];
   if (p.serve_prova_sosta) righe.push('Include la prova che stabilisce se un solo divieto di sosta ha effetti leggibili: il numero può diminuire.');
   if (p.sovrapposizioni.length) righe.push(`Attenzione: su ${p.sovrapposizioni.length} archi ci sono interventi sovrapposti. Prevale la chiusura, poi il restringimento più forte, poi il divieto di sosta.`);
-  const disegnati = evento.disegni?.length || 0;
-  if (disegnati) righe.push(`Tratti disegnati a mano esclusi dal calcolo: ${disegnati}.`);
+  const esclusi = (evento.disegni || []).filter((d) => !agganciato(d)).length;
+  if (esclusi) righe.push(`Tratti disegnati a mano senza strade confermate, esclusi dal calcolo: ${esclusi}.`);
   $('testo-piano').textContent = righe.join(' ');
   $('conferma').hidden = false;
 }
@@ -624,7 +624,7 @@ function avviaEvento() {
     aggiornaInterventi();  // legenda e schede mostrano la causa
   });
   $('tipo').addEventListener('change', (e) => {
-    $('campi-restringimento').hidden = e.target.value !== 'restringimento';
+    mostraCampiRestringimento();
     if (e.target.value === 'restringimento' && !$('capacita').value) proponiCapacita(true);
   });
   $('capacita').addEventListener('input', (e) => { capacitaScritta = e.target.value !== ''; });

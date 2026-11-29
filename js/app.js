@@ -82,7 +82,10 @@ function creaLivelli() {
   m.addLayer({ id: 'candidati', type: 'line', source: 'candidati',
     paint: { 'line-color': COL.tratto, 'line-width': 5, 'line-dasharray': [1.2, 1.2],
       'line-opacity': ['case', ['get', 'acceso'], 0, 1] } });
-  m.addLayer({ id: 'disegno-bozza', type: 'line', source: 'disegno-bozza', filter: ['==', ['geometry-type'], 'LineString'],
+  // le strade sotto la linea disegnata: larghe quando spuntate
+  m.addLayer({ id: 'disegno-strade', type: 'line', source: 'disegno-bozza', filter: ['has', 'strada'], layout: { 'line-cap': 'round' },
+    paint: { 'line-color': COL.tratto, 'line-width': ['case', ['get', 'spuntata'], 11, 4], 'line-opacity': ['case', ['get', 'spuntata'], 0.55, 0.4] } });
+  m.addLayer({ id: 'disegno-bozza', type: 'line', source: 'disegno-bozza', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['has', 'strada']]],
     layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': COL.tratto, 'line-width': 5, 'line-opacity': 0.9 } });
   m.addLayer({ id: 'disegno-bozza-punti', type: 'circle', source: 'disegno-bozza', filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-color': '#fff', 'circle-radius': 4, 'circle-stroke-color': COL.tratto, 'circle-stroke-width': 2 } });

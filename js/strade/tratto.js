@@ -1,11 +1,15 @@
 /* Tratto di una via tra due punti (UTM). È scripts/tratto.py riscritto: stesse scelte, stessi messaggi.
    La parità si prova con tests/strade_parita.test.js: cambiando una parte, cambiare anche l'altra. */
-import { distanza, proietta, interpola, arrotonda } from './geo.js';
+import { distanza, distanzaLinee, proietta, interpola, linea, arrotonda } from './geo.js';
 
 const TOLLERANZA_M = 25;
 const SOGLIA_PARTE_M = 1.0;
 const CANDIDATI_OLTRE_M = 30.0;
 const PARALLELE_ENTRO_GRADI = 30.0;
+const AGGANCIO_M = 12.0;
+const AGGANCIO_PASSO_M = 2.0;
+const AGGANCIO_MINIMO_M = 15.0;
+const AGGANCIO_OLTRE_M = 5.0;
 
 export const viaDi = (r) => (r.nome ? `nome ${r.nome}` : `osm ${r.osm}`);
 
@@ -257,4 +261,48 @@ export function trova(rete, a, b, via = null, taglio = false) {
   return { via: ra.nome || 'strada senza nome',
     lunghezza_m: arrotonda(passi.reduce((s, [k]) => s + rete.elenco[k].lunghezza, 0)),
     archi: passi.map(([k, v]) => ({ arco_id: rete.elenco[k].id, verso: v })) };
+}
+
+/* ---------- disegno libero ---------- */
+function campioni(lunghezza) {
+  const n = Math.max(1, Math.ceil(lunghezza / AGGANCIO_PASSO_M)), passo = lunghezza / n;
+  return [Array.from({ length: n }, (_, k) => (k + 0.5) * passo), passo];
+}
+
+const segmenti = (p) => p.slice(1).map((b, k) => [p[k], b, k > 0, k < p.length - 2]);
+
+/* Vero se il punto sta a fianco di un segmento, entro AGGANCIO_M e quasi parallelo. */
+function accanto([x, y], direzione, elenco) {
+  return elenco.some(([[ax, ay], [bx, by], prima, dopo]) => {
+    const dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy;
+    if (!q) return false;
+    let t = ((x - ax) * dx + (y - ay) * dy) / q;
+    const oltre = Math.max(-t, t - 1) * Math.sqrt(q);
+    if (oltre > 0 && (oltre > AGGANCIO_OLTRE_M || !(t < 0 ? prima : dopo))) return false;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy) <= AGGANCIO_M && quasiParallele(direzione, [dx, dy]);
+  });
+}
+
+/* Gli archi che una linea disegnata a mano (in UTM) segue. È scripts/tratto.py `aggancia` riscritto. */
+export function aggancia(rete, punti) {
+  const disegno = linea(punti), tratti = segmenti(disegno.p), seguiti = [], archi = [];
+  const xs = disegno.p.map((p) => p[0]), ys = disegno.p.map((p) => p[1]);
+  const candidatiVicini = rete.indice.candidati(Math.min(...xs) - AGGANCIO_M, Math.min(...ys) - AGGANCIO_M,
+    Math.max(...xs) + AGGANCIO_M, Math.max(...ys) + AGGANCIO_M);
+  for (const k of candidatiVicini) {
+    const r = rete.elenco[k], l = r.linea;
+    if (distanzaLinee(disegno, l) > AGGANCIO_M) continue;
+    const [posizioni, passo] = campioni(l.lung);
+    const coperti = posizioni.filter((s) => accanto(interpola(l, s), tangente(l, s), tratti));
+    if (!coperti.length || coperti.length * passo < Math.min(AGGANCIO_MINIMO_M, l.lung / 2)) continue;
+    const da = Math.max(coperti[0] - passo / 2, 0) / l.lung, a = Math.min(coperti.at(-1) + passo / 2, l.lung) / l.lung;
+    const voce = { arco_id: r.id };
+    if ((1 - (a - da)) * l.lung >= 2 * AGGANCIO_PASSO_M) Object.assign(voce, { da: seiDecimali(da), a: seiDecimali(a) });
+    archi.push(voce);
+    seguiti.push(...segmenti(l.p));
+  }
+  const [posizioni, passo] = campioni(disegno.lung);
+  const scoperti = posizioni.filter((s) => !accanto(interpola(disegno, s), tangente(disegno, s), seguiti)).length;
+  return { archi, scoperto_m: arrotonda(scoperti * passo) };
 }

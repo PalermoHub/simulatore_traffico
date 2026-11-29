@@ -76,8 +76,22 @@ const periodiBuoni = (periodi) => Array.isArray(periodi) && periodi.length <= PE
 /* {motivo} se il file ne ha uno leggibile, altrimenti niente. */
 const motivo = (v) => (typeof v === 'string' && v.trim() ? { motivo: v.trim().slice(0, MOTIVO_MASSIMO) } : {});
 
+/* Le strade confermate sotto un disegno. Ogni arco può avere la sua parte, anche in mezzo al pezzo. */
+function aggancio(g, no, esiste) {
+  const strade = () => no('strade non leggibili');
+  if (!oggetto(g) || !Array.isArray(g.voci) || g.voci.length > INTERVENTI) strade();
+  const voci = g.voci.map((v) => {
+    if (!oggetto(v) || typeof v.via !== 'string' || !Number.isFinite(v.lunghezza_m) || !Array.isArray(v.archi) || !v.archi.length) strade();
+    if (!v.archi.every((a) => oggetto(a) && typeof a.arco_id === 'string' && (a.verso === 1 || a.verso === -1))) strade();
+    try { v.archi.forEach((a) => controllaParti([a])); } catch (e) { no(e.message); }
+    if (!v.archi.every((a) => esiste(a.arco_id))) no('usa una strada che non è in mappa (file fatto con un’altra versione della rete?)');
+    return { via: v.via, lunghezza_m: v.lunghezza_m, archi: v.archi, ...(postiBuoni(v.posti) ? { posti: v.posti } : {}) };
+  });
+  return { scoperto_m: Number.isFinite(g.scoperto_m) ? g.scoperto_m : 0, voci };
+}
+
 /* Un tratto disegnato a mano: si tengono i soli campi che la pagina usa. */
-function disegno(d, n) {
+function disegno(d, n, esiste) {
   const no = (che) => { throw new Error(`disegno ${n}: ${che}`); };
   if (!oggetto(d)) no('non leggibile');
   if (!TIPI.includes(d.tipo)) no('tipo sconosciuto');
@@ -85,8 +99,9 @@ function disegno(d, n) {
   if (!Array.isArray(d.linea) || d.linea.length < 2 || d.linea.length > PUNTI_LINEA
     || !d.linea.every((p) => Array.isArray(p) && p.length === 2 && inTerra(...p))) no('linea non valida');
   if (!periodiBuoni(d.periodi)) no('periodo non valido');
+  const numeri = Object.fromEntries(['capacita_residua', 'velocita'].filter((k) => Number.isFinite(d[k])).map((k) => [k, d[k]]));
   return { id: typeof d.id === 'string' ? d.id : `fd${n}`, tipo: d.tipo, nome: d.nome, linea: d.linea, periodi: d.periodi,
-    ...motivo(d.motivo) };
+    ...motivo(d.motivo), ...numeri, ...(d.aggancio === undefined ? {} : { aggancio: aggancio(d.aggancio, no, esiste) }) };
 }
 
 /* `esiste(arco_id)` dice se la strada è nella rete caricata. */
@@ -108,7 +123,7 @@ export function leggiFile(testo, esiste) {
   const grezzi = e.disegni ?? [];
   if (!Array.isArray(grezzi)) throw new Error('nel file l’elenco dei disegni non è leggibile');
   if (grezzi.length > INTERVENTI) throw new Error('il file ha troppi disegni');
-  const disegni = grezzi.map((d, k) => disegno(d, k + 1));
+  const disegni = grezzi.map((d, k) => disegno(d, k + 1, esiste));
   const visti = new Set();
   [...interventi, ...disegni].forEach((iv, k) => {
     while (visti.has(iv.id)) iv.id = `${iv.id}-${k + 1}`;

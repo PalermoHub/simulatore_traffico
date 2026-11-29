@@ -1,7 +1,7 @@
 /* Le richieste di api() quando il server non c'è: stesse forme di risposta di scripts/server.py. */
 import { utm } from './geo.js';
-import { trova, intervalli, controllaParti } from './tratto.js';
-import { vicini, pezzi, testoCivici, presso, grafie } from './vicini.js';
+import { trova, intervalli, controllaParti, aggancia } from './tratto.js';
+import { vicini, pezzi, vociAggancio, testoCivici, presso, grafie } from './vicini.js';
 import { postiDiArchi } from './posti.js';
 
 const RAGGI = [0, 100, 200];
@@ -12,7 +12,7 @@ export function creaApiPigra({ caricaDati, archivio }) {
   const senzaStrade = creaApiEventi(archivio);
   let pronta = null;
   return async (percorso, metodo = 'GET', corpo = undefined) => {
-    if (!/^(tratto|via|vicini|posti)$/.test(percorso)) return senzaStrade(percorso, metodo, corpo);
+    if (!/^(tratto|via|vicini|posti|aggancio)$/.test(percorso)) return senzaStrade(percorso, metodo, corpo);
     pronta ??= caricaDati().then((dati) => creaApiBrowser({ ...dati, archivio })).catch((e) => {
       pronta = null;  // al prossimo tentativo si riscarica
       throw new Error(`dati delle strade non caricati (${e.message}): controlla la connessione e riprova`);
@@ -51,6 +51,14 @@ export function creaApiBrowser({ rete, civici, sostaRete, archivio }) {
       // una via indicata male non deve ripiegare in silenzio sulla scelta senza via
       if (typeof d.via !== 'string' || !d.via) throw new Error('via mancante o non valida');
       return { ...conCivici(trova(rete, a, b, d.via)), civici: null };
+    },
+    'POST aggancio': (d) => {
+      const linea = d?.linea;
+      if (!Array.isArray(linea) || linea.length < 2 || linea.length > 200
+        || !linea.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) throw new Error('linea mancante o non valida');
+      const { archi, scoperto_m } = aggancia(rete, linea.map(([lon, lat]) => utm(lon, lat)));
+      const voci = archi.length ? vociAggancio(rete, archi) : [];
+      return { scoperto_m, voci: voci.map((v) => ({ ...v, posti: postiDiArchi(sostaRete, idDi(v.archi), intervalli(v.archi)) })) };
     },
     'POST posti': (d) => {
       const voci = d?.archi;

@@ -42,6 +42,7 @@ function ricoloraMappa(t) {
     ['ingorghi', 'line-color', COL.piuForte], ['tratto', 'line-color', COL.tratto], ['ramo', 'line-color', COL.tratto],
     ['candidati', 'line-color', COL.tratto], ['guide-civici', 'line-color', COL.tratto],
     ['guide-civici-punti', 'circle-color', COL.tratto], ['tratto-spento', 'line-color', COL.spento],
+    ['disegno-strade', 'line-color', COL.tratto], ['disegno-bozza', 'line-color', COL.tratto], ['disegno-bozza-punti', 'circle-stroke-color', COL.tratto],
   ].forEach(([livello, proprieta, colore]) => m.setPaintProperty(livello, proprieta, colore));
   coloraRete();
   coloraCivici();

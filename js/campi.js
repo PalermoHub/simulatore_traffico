@@ -31,12 +31,14 @@ function problemiBozza() {
   const problemi = [];
   const aggiungi = (el, testo) => problemi.push({ el, testo });
   if (!tratto) aggiungi($('blocco-scelta'), righeElenco.length ? 'accendi almeno una via' : 'scegli che cosa chiudere');
-  if ($('tipo').value === 'restringimento') {
-    const cap = $('capacita').value, vel = $('velocita').value;
-    if (!cap && !vel) [$('capacita'), $('velocita')].forEach((el) => aggiungi(el, 'per il restringimento indica capacità o velocità'));
-    else if (cap && (Number(cap) < 10 || Number(cap) > 90)) aggiungi($('capacita'), 'la capacità che resta va da 10 a 90%');
-  }
-  return [...problemi, ...problemiPeriodi()];
+  return [...problemi, ...problemiRestringimento(), ...problemiPeriodi()];
+}
+
+function problemiRestringimento() {
+  if ($('tipo').value !== 'restringimento') return [];
+  const cap = $('capacita').value, vel = $('velocita').value;
+  if (!cap && !vel) return [$('capacita'), $('velocita')].map((el) => ({ el, testo: 'per il restringimento indica capacità o velocità' }));
+  return cap && (Number(cap) < 10 || Number(cap) > 90) ? [{ el: $('capacita'), testo: 'la capacità che resta va da 10 a 90%' }] : [];
 }
 
 /* Cosa non va in «c. Quando»; vale per un intervento e per un disegno. */
@@ -72,9 +74,9 @@ function problemiEvento() {
       { el: $('salva-intervento'), testo: `c’è un intervento non ancora aggiunto: premi «${$('salva-intervento').textContent}» oppure «Svuota»` });
   } else if (bozzaDisegno.linea.length) {
     problemi.push({ el: $('salva-intervento'), testo: `c’è un disegno non ancora aggiunto: premi «${$('salva-intervento').textContent}» oppure «Svuota»` });
-  } else if (!evento.interventi.length && !sospesi) {
+  } else if (!evento.interventi.length && !(evento.disegni || []).some(agganciato) && !sospesi) {
     problemi.push({ el: $('editore'), testo: evento.disegni?.length
-      ? 'il calcolo usa solo le strade della rete: i disegni non bastano, aggiungi almeno un intervento' : 'aggiungi almeno un intervento' });
+      ? 'il calcolo usa solo le strade della rete: in un disegno spunta le strade da contare, oppure aggiungi un intervento' : 'aggiungi almeno un intervento' });
   }
   return problemi;
 }

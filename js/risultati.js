@@ -72,9 +72,10 @@ function legenda(soglia, senzaCapacita) {
       const i = nuovo('i');
       i.style.background = colore;
       b.append(i, nuovo('span', testo));
+      b.dataset.voce = chiave;
       b.addEventListener('click', () => {
-        if (!trafficoNascosto.delete(chiave)) trafficoNascosto.add(chiave);
-        b.setAttribute('aria-pressed', String(!trafficoNascosto.has(chiave)));
+        isola(trafficoNascosto, chiave, voci.map(([k]) => k));
+        $('legenda-traffico').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(!trafficoNascosto.has(x.dataset.voce))));
         applica();
       });
       return b;
@@ -322,7 +323,8 @@ function mostra() {
   aggiornaInterventi();
 
   const note = [];
-  const interventi = r.evento.interventi.filter((iv) => !f || f.attivi.includes(iv.id));
+  const interventi = [...r.evento.interventi, ...(r.evento.disegni || []).flatMap(interventiDaDisegno)]
+    .filter((iv) => !f || f.attivi.includes(iv.id));
   if (f) {
     note.push(...etichette(f).map((t) => `Attenzione: ${t}.`), `Durata in questo momento: ${decimale(f.ore)} h.`);
     if (f.stato === 'sosta_nel_rumore') note.push('Solo divieto di sosta: effetto sul traffico non distinguibile dal rumore del calcolo. Non significa che l’evento non crei disagi.');
@@ -399,7 +401,8 @@ function controllaSuperato() {
   const r = App.risultato;
   if (!App.completa || !r) return;
   // i posti auto non entrano nel calcolo: aggiungerli non rende superato un risultato
-  const cuore = (e) => JSON.stringify([e.interventi.map(({ posti, ...resto }) => resto), e.festivi]);
+  const cuore = (e) => JSON.stringify([[...e.interventi, ...(e.disegni || []).flatMap(interventiDaDisegno)]
+    .map(({ posti, ...resto }) => resto), e.festivi]);
   $('avviso-superato').hidden = !(evento.id === r.evento.id && cuore(evento) !== cuore(r.evento));
 }
 

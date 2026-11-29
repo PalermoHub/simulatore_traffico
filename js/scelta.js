@@ -5,7 +5,7 @@ const MODALITA = {
   tratto: 'La parte di una via fra due clic, A e B.',
   punto: 'Un solo clic: il segmento di rete cliccato, il più piccolo che si può chiudere.',
   civici: 'La parte di una via fra due numeri civici.',
-  disegno: 'Una linea a mano, dove la mappa non ha strade. Non entra nel calcolo.',
+  disegno: 'Una linea a mano. Nel calcolo contano solo le strade che segue e che spunti.',
 };
 let modalita = 'via';
 let indice = null;       // indice delle vie, costruito alla prima ricerca
@@ -104,6 +104,7 @@ function segnaModalita(nome) {
   $('scegli').hidden = nome !== 'tratto';
   $('scegli-punto').hidden = nome !== 'punto';
   $('scegli').closest('.riga').hidden = nome !== 'tratto' && nome !== 'punto';
+  mostraCampiRestringimento();
 }
 
 /* Una voce di ordinanza da completare con la via riconosciuta: la via si compila, i civici no. */

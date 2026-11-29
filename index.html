@@ -125,6 +125,12 @@
           <input id="nome-disegno" type="text" maxlength="80" autocomplete="off" placeholder="es. Piazza Verdi, davanti al teatro">
           <button type="button" id="disegna">Disegna in mappa</button>
           <p id="info-disegno" class="tenue">Nessuna linea disegnata.</p>
+          <fieldset id="aggancio" class="scelta-taglio" hidden>
+            <legend class="piccola">Strade sotto la linea: spunta quelle da contare nel calcolo</legend>
+            <div id="aggancio-voci"></div>
+            <p id="info-aggancio" class="tenue" aria-live="polite"></p>
+            <button type="button" id="aggancio-riprova" hidden>Cerca di nuovo</button>
+          </fieldset>
         </div>
         <div id="da-via">
           <input id="cerca-via" type="text" role="combobox" aria-label="Cerca una via" aria-expanded="false" aria-controls="suggerimenti" aria-autocomplete="list" autocomplete="off" placeholder="scrivi almeno 3 lettere">
@@ -328,7 +334,7 @@
           <button type="button" data-vista="base" aria-pressed="false">Prima</button>
           <button type="button" data-vista="dopo" aria-pressed="false">Con l'evento</button>
         </div>
-        <p id="nota-legenda" class="tenue">La legenda sulla mappa fa anche da filtro: un clic nasconde o mostra una voce.</p>
+        <p id="nota-legenda" class="tenue">La legenda sulla mappa fa anche da filtro: un clic lascia solo quella voce, un altro clic le riaccende tutte.</p>
         <dl id="indicatori"></dl>
         <h2>Sull'intero evento</h2>
         <div class="scorri"><table id="totali"></table></div>
@@ -398,7 +404,7 @@
     </footer>
   </section>
 
-  <div id="legenda-interventi" class="legenda-mappa" role="group" aria-label="Legenda dell'evento: clic per nascondere o mostrare" hidden>
+  <div id="legenda-interventi" class="legenda-mappa" role="group" aria-label="Legenda dell'evento: clic per vedere una sola voce" hidden>
     <strong>Informazioni</strong>
     <dl id="info-quando">
       <div><dt>Inizio Chiusura/Divieto</dt><dd id="info-inizio"></dd></div>
@@ -414,7 +420,7 @@
       <div id="info-durata-box"><span id="info-durata"></span><small id="info-durata-nome">durata</small></div>
     </div>
   </div>
-  <div id="legenda-traffico" class="legenda-mappa" role="group" aria-label="Legenda del traffico: clic per nascondere o mostrare" hidden></div>
+  <div id="legenda-traffico" class="legenda-mappa" role="group" aria-label="Legenda del traffico: clic per vedere una sola voce" hidden></div>
 
   <details id="elenco-strade" hidden>
     <summary>Strade interessate (<span id="conta-strade">0</span>)</summary>
@@ -545,7 +551,7 @@
           <li><strong>Tratto</strong>: premi «Clic A e B in mappa» (il pulsante si trova solo qui), clicca dove comincia e poi dove finisce, sulla stessa via. Con <strong>«Fino agli incroci»</strong> (la scelta di partenza) il tratto si allunga fino agli incroci. Con <strong>«Esattamente dove clicco»</strong> si ferma nei due punti cliccati, anche su una strada senza nome: mappa e posti auto usano solo quella parte, mentre nel calcolo del traffico l’intervento vale per l’arco intero.</li>
           <li><strong>Punto</strong>: un solo clic. Prende un solo segmento, in genere da un incrocio al successivo.</li>
           <li><strong>Civici</strong>: la sola parte di una via fra due numeri civici (vedi «Chiudere solo fra due civici», qui sotto).</li>
-          <li><strong>Disegno</strong>: una linea a mano, dove la mappa non ha una strada (vie pedonali, piazze, slarghi, passaggi). Scrivi il <strong>nome del luogo</strong>, premi «Disegna in mappa» e clicca un punto dopo l’altro; chiudi con <strong>«Fine disegno»</strong> o con un doppio clic. Nella barra sopra la mappa ci sono anche «Annulla ultimo punto» e «Annulla» (o il tasto Esc). Poi scegli tipo e date. Il tratto disegnato compare in mappa con un puntinato bianco, nell’elenco, in stampa e nel file dell’evento, ma <strong>non entra nel calcolo del traffico né nel conteggio dei posti auto</strong>. Per cambiare la linea usa «Modifica» e poi «Ridisegna». Il link di «Condividi» porta solo la vista: per passare un evento con i disegni usa il file.</li>
+          <li><strong>Disegno</strong>: una linea a mano, dove la mappa non ha una strada (vie pedonali, piazze, slarghi, passaggi). Scrivi il <strong>nome del luogo</strong>, premi «Disegna in mappa» e clicca un punto dopo l’altro; chiudi con <strong>«Fine disegno»</strong> o con un doppio clic. Nella barra sopra la mappa ci sono anche «Annulla ultimo punto» e «Annulla» (o il tasto Esc). Poi scegli tipo e date. Chiusa la linea, sotto «Strade sotto la linea» compaiono le strade della rete che la linea segue (in mappa: fascia sottile; più larga quando spuntata). <strong>Spunta quelle che l’evento tocca davvero</strong>: solo quelle entrano nel calcolo del traffico e nel conteggio dei posti auto. Senza spunte il disegno resta solo in mappa. Nel traffico vale l’arco intero, nei due sensi; per il restringimento indica anche capacità o velocità. Una strada solo attraversata dalla linea non viene proposta. Dove sotto la linea non c’è una strada (per esempio in mezzo a una piazza) il calcolo non cambia, e la nota del disegno dice quanti metri sono. Il tratto disegnato compare in mappa con un puntinato bianco, nell’elenco, in stampa e nel file dell’evento. Per cambiare la linea usa «Modifica» e poi «Ridisegna». Il link di «Condividi» porta solo la vista: per passare un evento con i disegni usa il file.</li>
           <li><strong>Riusa un tratto</strong>: riprende la strada di un intervento già inserito. Il menu compare quando ce n’è almeno uno.</li>
           <li><strong>Elenco di vie</strong>: in un intervento nuovo ogni scelta aggiunge una riga, così più vie entrano in una volta con lo stesso «Cosa» e lo stesso «Quando».
             <ul>
@@ -726,7 +732,7 @@
         </ul>
         <p>Se scegli «Intero evento», in queste due viste non ci sono i colori della capacità: c’è un colore solo e conta lo spessore (media di auto nelle ore calcolate). Per vedere quanto sono piene le strade scegli un <strong>Momento</strong>.</p>
         <h3>L’alone largo</h3>
-        <p>La fascia larga e trasparente è un <strong>ingorgo dovuto all’evento</strong>. Resta uguale in tutte e tre le viste, <strong>anche in «Prima»</strong>: lì indica dove l’evento creerà o peggiorerà l’ingorgo, non un ingorgo che c’era già in quel punto. Si può spegnere dalla legenda.</p>
+        <p>La fascia larga e trasparente è un <strong>ingorgo dovuto all’evento</strong>. Resta uguale in tutte e tre le viste, <strong>anche in «Prima»</strong>: lì indica dove l’evento creerà o peggiorerà l’ingorgo, non un ingorgo che c’era già in quel punto. Per vederla da sola clicca la sua voce in legenda; cliccando un’altra voce sparisce.</p>
       </details>
 
       <details><summary>7. Leggere il pannello Traffico</summary>
@@ -864,7 +870,7 @@
           <li><strong>«forse manca un pezzo»</strong>: ci sono tratti senza nome, attaccati alla via, con i suoi civici. Sono tratteggiati e non compresi. Controlla prima che facciano parte dell’ordinanza, poi <strong>clicca sul tratteggio</strong>: il pezzo collegato si aggiunge e diventa una linea continua. Durante «Completa» un secondo clic lo toglie. Si può fare anche dopo aver aggiunto la voce: il pezzo entra nell’elenco con tipo e date della voce; controllali e premi «Aggiungi». Il tratteggio non risponde durante «Modifica», in «Disegno» e sul risultato calcolato. Nei restringimenti ricontrolla la percentuale.</li>
           <li><strong>«… non trovata: forse …»</strong>: il nome è scritto in modo diverso dalla mappa (per esempio «Donizzetti» e «Donizetti», oppure manca il nome di battesimo: «Piazza Verdi»). Il suggerimento <strong>non si applica da solo</strong>: nella scheda premi <strong>«Usa …»</strong> sul nome giusto. Quando hai scelto per tutti i nomi dubbi, il tratto si ricalcola: se non manca altro l’intervento viene inserito, altrimenti la voce resta con i motivi rimasti. Un avviso ricorda che il nome l’hai corretto tu. Per le voci salvate prima di questa funzione ricarica l’ordinanza.</li>
           <li><strong>«… può essere più di una via»</strong>: sono elencate le possibilità; premi «Usa …» su quella giusta.</li>
-          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non c’è, premi «Completa», passa a <strong>«Disegno»</strong> e disegnala: la voce esce da «Da completare», ma quell’intervento resta fuori dal calcolo.</li>
+          <li><strong>«… non è nella rete del modello»</strong>: la rete contiene le strade per le auto. Le vie <strong>pedonali</strong> (per esempio via Maqueda), quelle fuori comune o scritte in modo molto diverso non ci sono. Se la strada non c’è, premi «Completa», passa a <strong>«Disegno»</strong> e disegnala: la voce esce da «Da completare». Il disegno entra nel calcolo solo se sotto la linea c’è una strada della rete e la spunti; altrimenti resta solo in mappa.</li>
           <li><strong>«… non si incontra con …»</strong>, <strong>«… in più punti distanti»</strong>, <strong>«i due incroci non risultano collegati»</strong>: la mappa non permette di ricavare il tratto. Guarda dove sono le strade e scegli in mappa.</li>
           <li><strong>«indica pezzi distanti, forse vie diverse»</strong>: lo stesso nome compare in zone lontane. Scegli in mappa il pezzo giusto.</li>
           <li><strong>«date e orari non indicati»</strong> o <strong>«date o orari mancanti o non validi: …»</strong>: l’ordinanza non li scrive (per esempio «dalla data di inizio lavori che la ditta comunicherà»). Inseriscili solo se li conosci da una fonte sicura.</li>
@@ -969,6 +975,7 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="js/parti.js"></script>
+  <script src="js/legenda.js"></script>
   <script src="js/disegni-dati.js"></script>
   <script src="js/motivo.js"></script>
   <script src="js/posti.js"></script>

@@ -65,7 +65,7 @@ function mostraModo(modo) {
   else App.modo = modo === 'risultato' && App.risultato ? 'risultato' : 'evento';
   coloraRete();
   // tratti dubbi e vie spente servono solo mentre si compone l'evento: nei risultati e in stampa non hanno legenda
-  ['candidati', 'tratto-spento', 'disegno-bozza', 'disegno-bozza-punti'].forEach((l) => App.mappa.setLayoutProperty(l, 'visibility', App.modo === 'evento' ? 'visible' : 'none'));
+  ['candidati', 'tratto-spento', 'disegno-strade', 'disegno-bozza', 'disegno-bozza-punti'].forEach((l) => App.mappa.setLayoutProperty(l, 'visibility', App.modo === 'evento' ? 'visible' : 'none'));
   if (App.modo === 'risultato') {
     annullaScelta();
     if (App.risultato) { mostra(); return; }

@@ -1,7 +1,7 @@
 /* Strade vicine a un tratto, vie intere e numeri civici. È scripts/vicini.py riscritto (stessi risultati:
    tests/strade_parita.test.js). `civici`: {arco_id: [[odonimo, numero], …]} da data/strade.json. */
 import { linea, distanza, distanzaLinee, arrotonda } from './geo.js';
-import { viaDi } from './tratto.js';
+import { viaDi, quota } from './tratto.js';
 
 const PROSEGUIMENTO_M = 100;
 const MARGINE_M = 0.5;
@@ -169,4 +169,21 @@ export function testoCivici(civici, ids, via = null) {
   }
   const numeri = voci.map(([n]) => n), primo = Math.min(...numeri), ultimo = Math.max(...numeri);
   return (primo === ultimo ? `civico ${primo}` : `civici da ${primo} a ${ultimo}`) + nota;
+}
+
+/* Le strade trovate sotto un disegno: una voce per ogni pezzo continuo di ogni via, con le parti. */
+export function vociAggancio(rete, agganciati) {
+  const parti = new Map(agganciati.map((v) => [v.arco_id, v]));
+  const ids = [...parti.keys()].sort((a, b) => rete.perId.get(a) - rete.perId.get(b));
+  const perVia = new Map();
+  for (const a of ids) {
+    const chiave = viaDi(rete.elenco[rete.perId.get(a)]);
+    if (!perVia.has(chiave)) perVia.set(chiave, []);
+    perVia.get(chiave).push(a);
+  }
+  return [...perVia.values()].flatMap((gruppo) => pezzi(rete, gruppo).map((pezzo) => {
+    const archi = pezzo.archi.map((v) => ({ ...v, ...parti.get(v.arco_id) }));
+    const lungo = archi.reduce((s, v) => s + rete.elenco[rete.perId.get(v.arco_id)].lunghezza * quota(v), 0);
+    return { via: pezzo.via, lunghezza_m: arrotonda(lungo), archi };
+  }));
 }

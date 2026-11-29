@@ -104,7 +104,7 @@ export function contenutiStampa() {
   const tipi = Object.keys(TIPI_BREVI).filter((t) => voci.some((iv) => iv.tipo === t));
   const vociEvento = [
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
-    ...(disegni.length ? [{ testo: 'disegnato a mano (fuori dal calcolo): puntinato bianco',
+    ...(disegni.length ? [{ testo: 'disegnato a mano: puntinato bianco',
       simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
     ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
   ];

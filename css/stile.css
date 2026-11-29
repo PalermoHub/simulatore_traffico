@@ -363,7 +363,7 @@ dialog a { color:var(--meno); }
 #note-ordinanza ul { padding-left:18px; margin:6px 0; font-size:13px; }
 .motivo { font-size:13px; font-weight:600; margin:3px 0; }
 .motivo::before { content:'⚠ '; }
-#editore.in-disegno :is(#riusa, #elenco-vie, #info-tratto, #apri-vicine, #senso, label[for="senso"], #campi-restringimento) { display:none; }
+#editore.in-disegno :is(#riusa, #elenco-vie, #info-tratto, #apri-vicine, #senso, label[for="senso"], #proposta-capacita) { display:none; }
 #barra-disegno { position:fixed; z-index:7; left:50%; bottom:calc(76px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:6px; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100vw - 32px); padding:8px; border-radius:10px; background:var(--fondo); box-shadow:0 4px 18px rgb(0 0 0 / .3); }
 #barra-disegno[hidden] { display:none; }
 .scelta-taglio { border:0; padding:0; margin:4px 0; }
