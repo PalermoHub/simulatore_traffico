@@ -452,7 +452,7 @@ async function elencoRisultati(daAprire) {
     o.value = v.id;
     return o;
   }));
-  // sul sito si apre l'ultimo pubblicato: in data/eventi/indice.json i nuovi stanno in fondo
+  // sul sito si apre l'ultimo salvato: data/eventi/indice.json è in ordine di salvataggio
   const id = daAprire || (!App.calcolo && voci.length ? voci[voci.length - 1].id : '');
   if (id) {
     $('quale').value = id;
