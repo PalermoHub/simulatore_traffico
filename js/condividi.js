@@ -76,7 +76,7 @@ async function applicaRisultato(stato) {
     document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === vista)));
   }
   if (!stato.ev) {
-    // online un evento è già aperto: legenda e mappa vanno rifatte con le voci spente del link
+    // legenda e mappa vanno rifatte con le voci spente del link
     if (App.risultato) mostraModo('risultato'); else aggiornaInterventi();
     return;
   }
@@ -133,9 +133,9 @@ async function applicaStato(stato) {
 /* Tolto `v`, ricaricando la pagina non si torna alla vista ricevuta. */
 function ripulisciIndirizzo() {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has('v') && !url.searchParams.has('installa')) return;
-  url.searchParams.delete('v');
-  url.searchParams.delete('installa');
+  const usati = ['v', 'installa', 'benvenuto'].filter((p) => url.searchParams.has(p));
+  if (!usati.length) return;
+  usati.forEach((p) => url.searchParams.delete(p));
   window.history.replaceState(window.history.state, '', url);
 }
 

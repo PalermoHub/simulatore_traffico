@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Eventi e traffico a Palermo — prototipo</title>
+  <title>Ecco la mappa...Eventi e traffico a Palermo — prototipo</title>
   <meta name="description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
   <meta name="keywords" content="Palermo, traffico Palermo, eventi e traffico, simulatore del traffico, deviazioni del traffico, strade chiuse Palermo, chiusure stradali, divieto di sosta, rimozione coatta, ordinanze traffico Palermo, Ufficio Traffico e Mobilità, Capodanno 2026, Piazza Castelnuovo, Via Libertà, centro di Palermo, ingorghi, viabilità, mobilità urbana, posti auto, strisce blu, ZTL, mappa interattiva, OpenStreetMap, AequilibraE, MapLibre, open data, dati aperti, OpenDataSicilia, Sicilia">
   <meta name="author" content="Giovan Battista Vitrano">    <meta name="author" content="Giovan Battista Vitrano per OpenDataSicilia.it">  
   <!-- Social: gli indirizzi devono essere assoluti. Immagine: scripts/social.py -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Eventi e traffico a Palermo">
+  <meta property="og:site_name" content="Ecco la mapa...Eventi e traffico a Palermo">
   <meta property="og:locale" content="it_IT">
-  <meta property="og:title" content="Eventi e traffico a Palermo: dove va a finire il traffico?">
+  <meta property="og:title" content="Ecco la mapa...Eventi e traffico a Palermo: dove va a finire il traffico?">
   <meta property="og:description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
   <meta property="og:url" content="https://palermohub.github.io/simulatore_traffico/">
   <meta property="og:image" content="https://palermohub.github.io/simulatore_traffico/img/social-card.png">
@@ -21,7 +21,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="La domanda «Se un evento chiude alcune strade di Palermo, dove va a finire il traffico?» accanto a una mappa di esempio: strade chiuse in rosso, divieti di sosta in arancio, traffico in aumento in viola e in calo in verde.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Eventi e traffico a Palermo: dove va a finire il traffico?">
+  <meta name="twitter:title" content="Ecco la mapa...Eventi e traffico a Palermo: dove va a finire il traffico?">
   <meta name="twitter:description" content="Se un evento chiude alcune strade di Palermo, dove va a finire il traffico? Guardalo sulla mappa: chiusure, restringimenti, divieti di sosta. Prototipo con modello non calibrato.">
   <meta name="twitter:image" content="https://palermohub.github.io/simulatore_traffico/img/social-card.png">
   <meta name="twitter:image:alt" content="La domanda «Se un evento chiude alcune strade di Palermo, dove va a finire il traffico?» accanto a una mappa di esempio: strade chiuse in rosso, divieti di sosta in arancio, traffico in aumento in viola e in calo in verde.">
@@ -477,7 +477,7 @@
       </ul>
       <p>La pagina di PalermoHub che può ospitare l’app è un sito distinto da questa applicazione.</p>
       <h3>Memoria del browser</h3>
-      <p>L’app salva sul tuo dispositivo voci che iniziano per <code>simulatore-traffico-</code>: preferenze, scelta sulle statistiche, rifiuto dell’invito a installare e, sul sito, gli eventi che salvi. «Scarica file» mette una copia dell’evento sul tuo dispositivo; «Apri file» la legge nel browser, senza inviarla.</p>
+      <p>L’app salva sul tuo dispositivo voci che iniziano per <code>simulatore-traffico-</code>: preferenze, scelta sulle statistiche, rifiuto dell’invito a installare e, sul sito, gli eventi che salvi. Se spunti «Non mostrare più questo messaggio» nel benvenuto, la scelta resta per un anno nel cookie tecnico <code>simulatore-traffico-benvenuto</code>, che non identifica nessuno. «Scarica file» mette una copia dell’evento sul tuo dispositivo; «Apri file» la legge nel browser, senza inviarla.</p>
       <h3>Link condivisi</h3>
       <p>Il link di «Condividi quello che vedi» contiene vista, evento, filtri, testo cercato e scheda aperta. Non contiene la tua posizione né il testo di «Decifra la PA». Chi riceve il link vede quei dati; non inserire dati personali nella ricerca prima di condividere.</p>
       <h3>«Decifra la PA»</h3>
@@ -984,6 +984,30 @@
     <button type="button" id="info-cima" aria-label="Porta in cima" title="Porta in cima" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
   </dialog>
 
+  <dialog id="benvenuto" aria-labelledby="benvenuto-titolo">
+    <header>
+      <h2 id="benvenuto-titolo" tabindex="-1">Benvenuto in «Eventi e traffico a Palermo»</h2>
+      <form method="dialog"><button aria-label="Chiudi" title="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    </header>
+    <p>Un concerto, un cantiere, una manifestazione chiudono alcune strade: <strong>che cosa cambia, dove e quando?</strong> Questo sito mette l’evento sulla mappa di Palermo: strade chiuse, restringimenti, divieti di sosta, orari e posti auto coinvolti. Può anche mostrare <strong>dove si sposterebbe il traffico</strong>, per gli eventi che hanno un calcolo.</p>
+    <p class="avviso">È un prototipo: le stime vengono da un modello <strong>non calibrato</strong> e non sono una previsione del traffico. Per orari e divieti vale il testo dell’ordinanza.</p>
+    <section id="benvenuto-scegli" aria-labelledby="benvenuto-scegli-titolo">
+      <h3 id="benvenuto-scegli-titolo">Guarda un’ordinanza già mappata</h3>
+      <ul id="benvenuto-elenco"></ul>
+    </section>
+    <section id="benvenuto-componi" aria-labelledby="benvenuto-componi-titolo">
+      <h3 id="benvenuto-componi-titolo">Oppure mappane una tu</h3>
+      <p>Scegli le vie, i tratti o disegna sulla mappa, poi indica che cosa succede e quando. Gli aiuti passo passo sono nella <strong>Guida</strong>.</p>
+      <button type="button" id="benvenuto-nuovo" class="primario">Mappa un evento</button>
+    </section>
+    <h3>Porta la mappa con te</h3>
+    <p>Dalla scheda <strong>Stampa</strong> (sul telefono è in «Strumenti») scarichi la mappa dell’evento in <strong>PDF</strong> o <strong>PNG</strong>.</p>
+    <footer>
+      <label><input type="checkbox" id="benvenuto-no"> Non mostrare più questo messaggio</label>
+      <form method="dialog"><button>Esplora la mappa</button></form>
+    </footer>
+  </dialog>
+
   <dialog id="copia-link" aria-labelledby="copia-link-titolo">
     <h2 id="copia-link-titolo">Copia il link</h2>
     <p class="tenue">Il browser non permette la copia automatica: tieni premuto sul testo selezionato, oppure premi Ctrl+C.</p>
@@ -1036,6 +1060,7 @@
   <script src="js/condividi.js"></script>
   <script src="js/consenso.js"></script>
   <script src="js/installa.js"></script>
+  <script src="js/benvenuto.js"></script>
   <script src="js/guida.js"></script>
   <script>
     // la mappa parte anche se uno dei due avvisi non riesce

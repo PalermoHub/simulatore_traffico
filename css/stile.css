@@ -426,6 +426,24 @@ dialog a { color:var(--meno); }
   .campo-barra #barra-cerca-filtri { display:none; }
   #barra-cerca-menu { position:static; max-height:none; margin-top:6px; box-shadow:none; }
 }
+/* benvenuto alla prima visita */
+#benvenuto { width:min(560px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow-y:auto; overscroll-behavior:contain; }
+#benvenuto header { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+#benvenuto h2:focus { outline:none; }
+/* un avviso per volta: consenso e invito a installare tornano quando il benvenuto si chiude */
+body:has(#benvenuto[open]) .avviso-basso { display:none; }
+#benvenuto p { margin:10px 0 0; }
+#benvenuto h3 { margin:16px 0 6px; }
+#benvenuto-elenco { max-height:224px; overflow-y:auto; border:1px solid var(--linea); border-radius:8px; }
+#benvenuto-elenco li { padding:0; }
+#benvenuto-elenco li:last-child { border-bottom:0; }
+#benvenuto-elenco button { display:block; width:100%; min-height:44px; padding:8px 10px; border:0; border-radius:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+#benvenuto-elenco button:hover { background:var(--arancio); color:var(--su-arancio); }
+#benvenuto-elenco button:focus-visible { outline:2px solid var(--meno); outline-offset:-2px; }
+#benvenuto-nuovo { margin-top:10px; min-height:44px; }
+#benvenuto footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--linea); }
+#benvenuto footer label { display:flex; align-items:center; gap:8px; margin:0; font-weight:400; }
+#benvenuto footer button { min-height:40px; }
 /* link da copiare a mano, quando condivisione e copia sono negate */
 #copia-link { width:min(460px, calc(100vw - 32px)); padding:16px; border:1px solid var(--linea); border-radius:12px; background:var(--fondo); color:var(--testo); }
 #copia-link h2 { margin:0 0 6px; font-size:16px; }

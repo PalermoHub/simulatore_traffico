@@ -333,7 +333,9 @@ async function avvia() {
 
     // un indirizzo con #zoom/lat/lon vince sulla vista iniziale, anche sull'inquadratura del primo risultato
     const condiviso = await leggiStatoIniziale();
-    App.vistaDaIndirizzo = (!App.calcolo || Boolean(condiviso)) && /^#\d/.test(window.location.hash);
+    App.vistaDaIndirizzo = Boolean(condiviso) && /^#\d/.test(window.location.hash);
+    // letto qui: più avanti l'indirizzo viene ripulito
+    const benvenutoForzato = new URLSearchParams(window.location.search).get('benvenuto') === '1';
     // mappa sempre piatta e col nord in alto: niente rotazione né inclinazione, da mouse, dita, tastiera o indirizzo
     App.mappa = new maplibregl.Map({ container: 'mappa', style: stileBase(temaMappa), center: [13.3515, 38.1235], zoom: 12.6, hash: true,
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0 });
@@ -375,7 +377,12 @@ async function avvia() {
     await elencoRisultati();
     if (App.avvisoMemoria) messaggio(`Attenzione: ${App.avvisoMemoria}.`, true);
     if (condiviso) await applicaStato(condiviso);
+    App.vistaDaIndirizzo = false;  // vale solo per l'avvio: le scelte dopo si inquadrano
     ripulisciIndirizzo();
+    // un guaio nel popup non è un errore di caricamento: l'app è già avviata
+    try {
+      if (decidiBenvenuto({ nascosto: leggiCookieBenvenuto(), forzato: benvenutoForzato })) mostraBenvenuto();
+    } catch (e) { console.error(e); }
   } catch (e) {
     messaggio(`Errore nel caricamento: ${e.message}`, true);
   }

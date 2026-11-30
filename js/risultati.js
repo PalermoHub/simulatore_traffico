@@ -452,11 +452,10 @@ async function elencoRisultati(daAprire) {
     o.value = v.id;
     return o;
   }));
-  // sul sito si apre l'ultimo salvato: data/eventi/indice.json è in ordine di salvataggio
-  const id = daAprire || (!App.calcolo && voci.length ? voci[voci.length - 1].id : '');
-  if (id) {
-    $('quale').value = id;
-    await apriRisultato(id);
+  // all'avvio la mappa resta pulita: chi arriva sceglie da sé (dal benvenuto o da questo menu)
+  if (daAprire) {
+    $('quale').value = daAprire;
+    await apriRisultato(daAprire);
   }
 }
 
