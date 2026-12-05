@@ -440,6 +440,10 @@ body:has(#benvenuto[open]) .avviso-basso { display:none; }
 #benvenuto-elenco button { display:block; width:100%; min-height:44px; padding:8px 10px; border:0; border-radius:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 #benvenuto-elenco button:hover { background:var(--arancio); color:var(--su-arancio); }
 #benvenuto-elenco button:focus-visible { outline:2px solid var(--meno); outline-offset:-2px; }
+#benvenuto-elenco li.in-evidenza { background:var(--avviso); box-shadow:inset 4px 0 0 var(--arancio); }
+#benvenuto-elenco li.in-evidenza button { font-weight:700; }
+#benvenuto-elenco li.in-evidenza span { display:block; margin-bottom:2px; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--tenue); }
+#benvenuto-elenco li.in-evidenza button:hover span { color:inherit; }
 #benvenuto-nuovo { margin-top:10px; min-height:44px; }
 #benvenuto footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--linea); }
 #benvenuto footer label { display:flex; align-items:center; gap:8px; margin:0; font-weight:400; }

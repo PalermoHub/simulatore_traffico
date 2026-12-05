@@ -3,6 +3,8 @@
    cookie tecnico (nessun dato personale, non viene letto da servizi esterni). */
 const COOKIE_BENVENUTO = 'simulatore-traffico-benvenuto';
 const SECONDI_BENVENUTO = 365 * 24 * 60 * 60;
+/* Evento da mettere in cima all'elenco e in rilievo (inizio dell'id). */
+const EVENTO_IN_EVIDENZA = 'l-anno-che-verr';
 
 const benvenutoNascosto = (cookie) => cookie.split(';').some((c) => c.trim() === `${COOKIE_BENVENUTO}=nascosto`);
 
@@ -37,6 +39,7 @@ function mostraBenvenuto() {
   const casella = $('benvenuto-no');
   // in locale il menu elenca gli eventi calcolati, sul sito quelli pubblicati: la scelta passa da lì
   const voci = [...$('quale').options].filter((o) => o.value).reverse();
+  voci.sort((a, b) => b.value.startsWith(EVENTO_IN_EVIDENZA) - a.value.startsWith(EVENTO_IN_EVIDENZA));
   $('benvenuto-elenco').replaceChildren(...voci.map((o) => {
     const li = nuovo('li');
     const b = nuovo('button', o.textContent);
@@ -46,6 +49,10 @@ function mostraBenvenuto() {
       $('quale').value = o.value;
       apriRisultato(o.value).catch((e) => messaggio(e.message, true));
     });
+    if (o.value.startsWith(EVENTO_IN_EVIDENZA)) {
+      li.className = 'in-evidenza';
+      b.prepend(nuovo('span', 'In evidenza'));
+    }
     li.append(b);
     return li;
   }));
