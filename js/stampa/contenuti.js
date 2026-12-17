@@ -42,11 +42,16 @@ const linea = (colore, { tratteggio = [], spessore = 14, alone = false } = {}) =
 
 export function disegnaSegnaposto(g, x, y, r, emoji, colore = '#B8202C') {
   g.save();
-  g.fillStyle = colore; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
+  const divieto = colore === 'divieto'; // cartello bianco cerchiato e barrato di rosso
+  g.fillStyle = divieto ? '#fff' : colore; g.strokeStyle = divieto ? '#c8102e' : '#fff'; g.lineWidth = r * (divieto ? 0.26 : 0.16);
   g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `${r * 1.15}px sans-serif`;
   g.fillText(emoji, x, y + r * 0.08);
+  if (divieto) {
+    const d = r * Math.SQRT1_2;
+    g.beginPath(); g.moveTo(x - d, y - d); g.lineTo(x + d, y + d); g.stroke();
+  }
   g.restore();
 }
 
@@ -137,7 +142,7 @@ export function contenutiStampa() {
     // i cartelli sono elementi sopra la mappa come i segnaposto: la cattura non li prende
     segnaposto: [...punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
       ...cambi.map((c) => { const [lon, lat] = posizioneCambio(c); return { lon, lat, emoji: ICONE_CIRCOLAZIONE[c.tipo], colore: VIOLA }; }),
-      ...(alcol ? [{ lon: alcol.punto[0], lat: alcol.punto[1], emoji: '🍷', colore: VERDE_ALCOL }] : [])],
+      ...(alcol ? [{ lon: alcol.punto[0], lat: alcol.punto[1], emoji: '🍷', colore: 'divieto' }] : [])],
   };
 }
 
