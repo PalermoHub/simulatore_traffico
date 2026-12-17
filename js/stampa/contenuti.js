@@ -110,12 +110,14 @@ export function contenutiStampa() {
   const legende = [];
   const cambi = circolazioneMostrata();
   const tipi = Object.keys(TIPI_BREVI).filter((t) => voci.some((iv) => iv.tipo === t));
+  const alcol = alcolMostrato();
   const vociEvento = [
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
     ...(disegni.length ? [{ testo: 'disegnato a mano: puntinato bianco',
       simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
     ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
     ...(cambi.length ? [{ testo: 'cambio temporaneo di circolazione', simbolo: linea(VIOLA, { alone: true }) }] : []),
+    ...(alcol ? [{ testo: 'vietata la vendita di alcol (31/12–1/1)', simbolo: linea(VERDE_ALCOL, { tratteggio: [14, 8] }) }] : []),
   ];
   if (vociEvento.length) legende.push({ titolo: 'Evento', voci: vociEvento });
   if (risultato && App.mostrato) legende.push(riquadroTraffico());
@@ -134,7 +136,8 @@ export function contenutiStampa() {
     circolazione: cambi.map(rigaCircolazione),
     // i cartelli sono elementi sopra la mappa come i segnaposto: la cattura non li prende
     segnaposto: [...punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
-      ...cambi.map((c) => { const [lon, lat] = posizioneCambio(c); return { lon, lat, emoji: ICONE_CIRCOLAZIONE[c.tipo], colore: VIOLA }; })],
+      ...cambi.map((c) => { const [lon, lat] = posizioneCambio(c); return { lon, lat, emoji: ICONE_CIRCOLAZIONE[c.tipo], colore: VIOLA }; }),
+      ...(alcol ? [{ lon: alcol.punto[0], lat: alcol.punto[1], emoji: '🍷', colore: VERDE_ALCOL }] : [])],
   };
 }
 

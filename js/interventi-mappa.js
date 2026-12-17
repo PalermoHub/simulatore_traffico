@@ -90,6 +90,30 @@ function disegnaCircolazione() {
       .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(scheda_)).addTo(App.mappa);
   });
   $('info-circolazione').hidden = !voci.length;
+  disegnaAlcol();
+}
+
+/* Divieto di vendita di alcol (evento.alcol, da un'ordinanza sindacale): tratteggio verde sopra le strade, così
+   sotto restano visibili chiusura e sosta. Si mostra soltanto: il calcolo del traffico non lo considera. */
+const VERDE_ALCOL = '#047857';
+let marcatoreAlcol = null;
+const alcolMostrato = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.alcol || null;
+
+function disegnaAlcol() {
+  const alcol = alcolMostrato();
+  App.mappa.getSource('alcol').setData({ type: 'FeatureCollection', features: (alcol?.linee || [])
+    .map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } })) });
+  App.mappa.moveLayer('alcol', 'confini');
+  marcatoreAlcol?.remove();
+  marcatoreAlcol = null;
+  $('info-alcol').hidden = !alcol;
+  if (!alcol) return;
+  const e = nuovo('div', '🍷', 'punto-alcol');
+  e.title = alcol.testo;
+  const scheda_ = nuovo('div', undefined, 'popup');
+  scheda_.append(nuovo('strong', 'Vietata la vendita di alcol'), nuovo('div', alcol.testo));
+  marcatoreAlcol = new maplibregl.Marker({ element: e }).setLngLat(alcol.punto)
+    .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(scheda_)).addTo(App.mappa);
 }
 
 /* Freccia bianca che MapLibre ripete lungo la linea, nel verso delle coordinate. */
@@ -517,6 +541,9 @@ function creaInterventi() {
   m.addLayer({ id: 'circolazione-frecce', type: 'symbol', source: 'circolazione', layout: { 'symbol-placement': 'line',
     'symbol-spacing': 28, 'icon-image': 'freccia-circolazione', 'icon-size': 0.7, 'icon-allow-overlap': true,
     'icon-ignore-placement': true } }, 'tratto');
+  m.addSource('alcol', { type: 'geojson', data: vuota() });
+  m.addLayer({ id: 'alcol', type: 'line', source: 'alcol', paint: { 'line-color': VERDE_ALCOL, 'line-width': 4,
+    'line-dasharray': [1.4, 1.4] } }, 'tratto');
   // le strade scelte in mappa da «Strade vicine»: sotto le linee, l'alone le circonda senza coprirne i colori
   m.addSource('selezione', { type: 'geojson', data: vuota() });
   m.addLayer({ id: 'selezione', type: 'line', source: 'selezione', layout: { 'line-cap': 'round', 'line-join': 'round' },
