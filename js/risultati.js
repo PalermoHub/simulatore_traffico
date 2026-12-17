@@ -276,6 +276,24 @@ function noteSosta(interventi) {
   return note;
 }
 
+/* Testo scritto a mano per l'evento (evento.testo, una riga per voce): «## » e «### » titoli, «- » elenco.
+   Solo textContent: il testo arriva da un file. */
+function testoEvento(righe) {
+  const out = [];
+  let elenco = null;
+  for (const riga of righe) {
+    const [, segno, testo] = /^(###|##|-)? ?(.*)$/s.exec(String(riga));
+    if (segno === '-') {
+      if (!elenco) out.push(elenco = nuovo('ul'));
+      elenco.append(nuovo('li', testo));
+    } else {
+      elenco = null;
+      out.push(nuovo(segno === '##' ? 'h3' : segno === '###' ? 'h4' : 'p', testo));
+    }
+  }
+  return out;
+}
+
 /* Sul sito si guardano prima chiusure e orari: il traffico, se c'è, si apre a richiesta. */
 let trafficoRichiesto = false;
 const haTraffico = () => App.risultato.fette.length > 0;
@@ -292,6 +310,11 @@ function mostraChiusure() {
   $('fetta').value = '';
   ['esito', 'ingorghi', 'ramo'].forEach((s) => App.mappa.getSource(s).setData(vuota()));
   aggiornaInterventi();
+  const { testo } = App.risultato.evento;
+  if (Array.isArray(testo) && testo.length) {
+    $('chiusure-testo').replaceChildren(...testoEvento(testo));
+    return;
+  }
   const quando = riepilogo(interventi);
   const perTipo = quandoEvento(interventi);
   const quante = (tipo, uno, molti) => {
