@@ -484,6 +484,7 @@ body:has(#benvenuto[open]) .avviso-basso { display:none; }
 #chiusure-testo p { margin:6px 0; }
 #chiusure-testo ul { margin:6px 0; padding-left:20px; }
 #chiusure-testo li { margin:3px 0; }
+#chiusure-testo a { color:var(--meno); font-weight:600; }
 #vedi-traffico { margin:10px 0; }
 /* in evidenza finché il traffico è chiuso; aperto, «Nascondi» torna un pulsante normale */
 .solo-chiusure > #vedi-traffico { width:100%; min-height:48px; padding:10px 14px; background:var(--arancio); color:var(--su-arancio); border:2px solid var(--arancio); border-radius:10px; font-weight:700; box-shadow:0 3px 10px rgb(0 0 0 / .22); }

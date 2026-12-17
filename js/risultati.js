@@ -276,14 +276,20 @@ function noteSosta(interventi) {
   return note;
 }
 
-/* Testo scritto a mano per l'evento (evento.testo, una riga per voce): «## » e «### » titoli, «- » elenco.
-   Solo textContent: il testo arriva da un file. */
+/* Testo scritto a mano per l'evento (evento.testo, una riga per voce): «## » e «### » titoli, «- » elenco,
+   «[etichetta](data/pdf/nome.pdf)» link a un PDF del sito (nessun altro indirizzo). Solo textContent: il testo arriva da un file. */
 function testoEvento(righe) {
   const out = [];
   let elenco = null;
   for (const riga of righe) {
     const [, segno, testo] = /^(###|##|-)? ?(.*)$/s.exec(String(riga));
-    if (segno === '-') {
+    const pdf = /^\[([^\]]+)\]\((data\/pdf\/[\w-]+\.pdf)\)$/.exec(String(riga));
+    if (pdf) {
+      elenco = null;
+      const p = nuovo('p');
+      p.append(Object.assign(nuovo('a', pdf[1]), { href: pdf[2], target: '_blank', rel: 'noopener' }));
+      out.push(p);
+    } else if (segno === '-') {
       if (!elenco) out.push(elenco = nuovo('ul'));
       elenco.append(nuovo('li', testo));
     } else {
