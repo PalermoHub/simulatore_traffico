@@ -5,7 +5,7 @@
 import { t as tr, localeIntl } from './testi.js';
 import { FORMATI, barraScala, scalaDaZoom } from './motore.js';
 import { disegnaSegnaposto } from './contenuti.js';
-import { LARGHEZZA_PX, aCapo, altezzaRiquadro, altezzaScala, boxScala, elencoStrade, riquadro, unita } from './riquadri.js';
+import { LARGHEZZA_PX, aCapo, altezzaRiquadro, altezzaScala, boxScala, elencoCompleto, elencoStrade, riquadro, unita } from './riquadri.js';
 
 const MM_PX_CSS = 25.4 / 96; // lato di un pixel CSS sul foglio, in mm
 const BLU = '#0b4f7a';
@@ -74,7 +74,7 @@ export function disegnaSegnapostoSu(ctx, proj, area, segnaposto, raggio, origine
   for (const s of segnaposto) {
     const q = proj.verso(s.lon, s.lat);
     if (q.x < 0 || q.y < 0 || q.x > area.larghezza || q.y > area.altezza) continue;
-    disegnaSegnaposto(ctx, origine.x + q.x, origine.y + q.y, raggio, s.emoji);
+    disegnaSegnaposto(ctx, origine.x + q.x, origine.y + q.y, raggio, s.emoji, s.colore);
   }
 }
 
@@ -337,6 +337,7 @@ export function disegnaPoster(canvas, opzioni) {
   const dati = { quando: opzioni.quando, voci };
   const conInfo = Boolean(opzioni.quando || voci.length);
   const conStrade = el.strade && strade.length;
+  let escluse = 0; // vie che non entrano nel riquadro: vanno nell'elenco allegato
   const { px, colonna } = m;
   const stacco = 8 * px; // spazio tra due riquadri
   const datiScala = () => {
@@ -363,7 +364,7 @@ export function disegnaPoster(canvas, opzioni) {
     if (conInfo) riquadro(ctx, u, destra - colonna, fondo - hInfo, colonna, px, 'informazioni', dati);
     if (conStrade) {
       const alto = m.y + margine;
-      elencoStrade(ctx, u, [{ x: destra - colonna, y: alto, w: colonna, spazio: fondo - (hInfo ? hInfo + stacco : 0) - alto }], px, strade);
+      escluse = elencoStrade(ctx, u, [{ x: destra - colonna, y: alto, w: colonna, spazio: fondo - (hInfo ? hInfo + stacco : 0) - alto }], px, strade);
     }
   } else {
     // Fuori dalla mappa: nella prima colonna «Informazioni» e scala, il traffico sotto (orizzontale) o nella
@@ -387,7 +388,7 @@ export function disegnaPoster(canvas, opzioni) {
       // da sinistra a destra, come si legge; in verticale la prima colonna resta a «Informazioni» e scala
       const posti = Array.from({ length: colonne }, (_, i) => i).slice(colonne > 2 ? 1 : 0)
         .map((c) => ({ x: xCol(c), y: fine[c], w: colonna, spazio: fondoCol[c] - fine[c] }));
-      elencoStrade(ctx, u, posti, px, strade);
+      escluse = elencoStrade(ctx, u, posti, px, strade);
     }
   }
 
@@ -397,10 +398,38 @@ export function disegnaPoster(canvas, opzioni) {
   // Filetto esterno della pagina
   ctx.strokeStyle = BLU; ctx.lineWidth = 0.6; ctx.strokeRect(0.3, 0.3, L - 0.6, A - 0.6);
   ctx.restore();
+  return escluse;
 }
 
-// PDF minimo con una sola pagina e un'immagine JPEG a pagina intera (nessuna dipendenza)
-export function creaPdf(jpeg, pxL, pxA, paginaL, paginaA) {
+// Un foglio dell'elenco completo (cambi di circolazione e tutte le vie); restituisce la prima voce che resta fuori
+export function disegnaElenco(canvas, { pagina, titolo, voci, da, numero }) {
+  const ctx = canvas.getContext('2d');
+  const u = canvas.width / pagina.larghezza;
+  const { larghezza: L, altezza: A } = pagina;
+  const corpo = corpoTesto(L);
+  const px = pxLegende(corpo) * 0.85;
+  const bordo = corpo * 2, banner = corpo * 6, piede = corpo * 3;
+  ctx.save();
+  ctx.scale(u, u);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L, A);
+  ctx.fillStyle = BLU; ctx.fillRect(0, 0, L, banner);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${corpo * 1.7}px Montserrat, sans-serif`;
+  ctx.fillText(titolo, bordo, banner * 0.36, L - 2 * bordo);
+  ctx.font = `${corpo}px Montserrat, sans-serif`;
+  ctx.fillText(`Strade interessate, elenco completo · foglio ${numero}`, bordo, banner * 0.74, L - 2 * bordo);
+  const area = { x: bordo, y: banner + bordo * 0.6, w: L - 2 * bordo, h: A - banner - bordo * 0.6 - piede };
+  const colonne = Math.max(1, Math.floor(area.w / (LARGHEZZA_PX * px)));
+  const prossima = elencoCompleto(ctx, area, px, colonne, voci, da);
+  ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${corpo * 0.9}px Montserrat, sans-serif`;
+  ctx.fillText(tr('stampa.poster.avvertenza'), bordo, A - piede * 0.5, L - 2 * bordo);
+  ctx.restore();
+  return prossima;
+}
+
+// PDF minimo, una pagina per immagine JPEG a pagina intera (nessuna dipendenza)
+export function creaPdf(immagini, pxL, pxA, paginaL, paginaA) {
   const pt = mm => (mm * 72 / 25.4).toFixed(2);
   const codifica = new TextEncoder();
   const contenuto = `q ${pt(paginaL)} 0 0 ${pt(paginaA)} 0 0 cm /Im0 Do Q`;
@@ -410,13 +439,19 @@ export function creaPdf(jpeg, pxL, pxA, paginaL, paginaA) {
   const aggiungi = dati => { const b = typeof dati === 'string' ? codifica.encode(dati) : dati; parti.push(b); lunghezza += b.length; };
   const oggetto = (n, corpo) => { offset[n] = lunghezza; aggiungi(`${n} 0 obj\n`); corpo(); aggiungi('\nendobj\n'); };
   aggiungi('%PDF-1.4\n');
+  // oggetti 1 e 2 comuni, poi tre per pagina: pagina, immagine, contenuto
+  const pagine = immagini.map((_, i) => 3 + i * 3);
   oggetto(1, () => aggiungi('<< /Type /Catalog /Pages 2 0 R >>'));
-  oggetto(2, () => aggiungi('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
-  oggetto(3, () => aggiungi(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(paginaL)} ${pt(paginaA)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
-  oggetto(4, () => { aggiungi(`<< /Type /XObject /Subtype /Image /Width ${pxL} /Height ${pxA} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); aggiungi(jpeg); aggiungi('\nendstream'); });
-  oggetto(5, () => aggiungi(`<< /Length ${contenuto.length} >>\nstream\n${contenuto}\nendstream`));
+  oggetto(2, () => aggiungi(`<< /Type /Pages /Kids [${pagine.map(n => `${n} 0 R`).join(' ')}] /Count ${pagine.length} >>`));
+  immagini.forEach((jpeg, i) => {
+    const n = pagine[i];
+    oggetto(n, () => aggiungi(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(paginaL)} ${pt(paginaA)}] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`));
+    oggetto(n + 1, () => { aggiungi(`<< /Type /XObject /Subtype /Image /Width ${pxL} /Height ${pxA} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); aggiungi(jpeg); aggiungi('\nendstream'); });
+    oggetto(n + 2, () => aggiungi(`<< /Length ${contenuto.length} >>\nstream\n${contenuto}\nendstream`));
+  });
+  const totale = 3 + immagini.length * 3;
   const xref = lunghezza;
-  aggiungi(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => `${String(offset[n]).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  aggiungi(`xref\n0 ${totale}\n0000000000 65535 f \n${offset.slice(1).map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${totale} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parti, { type: 'application/pdf' });
 }
 
@@ -446,16 +481,29 @@ export async function esportaPoster({ immagineUrl, uscita, formato, direzione, p
   const k = mappa.naturalWidth / area.larghezza; // px per mm della mappa catturata
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(pagina.larghezza * k), height: Math.round(pagina.altezza * k) });
   const data = new Date().toLocaleDateString(localeIntl(), { day: 'numeric', month: 'long', year: 'numeric' });
-  disegnaPoster(canvas, {
+  const escluse = disegnaPoster(canvas, {
     pagina, formato, direzione, posizione, titolo, attribuzioni, data, logo: await caricaLogo(), elementi,
     legende: contenuti.legende, quando: contenuti.quando, strade: contenuti.strade, segnaposto: contenuti.segnaposto,
     mappa: { immagine: mappa }, vista: { centro, zoom },
     sottotitolo: sottotitolo || sottotitoloPredefinito(centro, data),
   });
   const nome = `eventi-traffico-palermo-${new Date().toISOString().slice(0, 10)}`;
-  if (uscita === 'png') return scarica(await comeBlob(canvas, 'image/png'), `${nome}.png`);
-  if (uscita === 'jpg') return scarica(await comeBlob(canvas, 'image/jpeg', 0.93), `${nome}.jpg`);
-  const jpeg = new Uint8Array(await (await comeBlob(canvas, 'image/jpeg', 0.92)).arrayBuffer());
-  scarica(creaPdf(jpeg, canvas.width, canvas.height, pagina.larghezza, pagina.altezza), `${nome}.pdf`);
+  const fogli = [canvas];
+  // se non tutto entra nel poster (o ci sono cambi di circolazione da leggere per intero) si allega l'elenco completo
+  const cambi = (contenuti.circolazione ?? []).map((t) => ({ nome: 'Cambio temporaneo di circolazione', colore: '#6d28d9', tratti: [{ tipi: [], nomi: [], misura: t }] }));
+  const voci = escluse || cambi.length ? [...cambi, ...(elementi?.strade === false ? [] : contenuti.strade ?? [])] : [];
+  for (let da = 0; da < voci.length;) {
+    const foglio = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
+    da = disegnaElenco(foglio, { pagina, titolo, voci, da, numero: fogli.length + 1 });
+    fogli.push(foglio);
+  }
+  if (uscita === 'png' || uscita === 'jpg') {
+    const tipo = uscita === 'png' ? 'image/png' : 'image/jpeg';
+    for (const [i, f] of fogli.entries()) scarica(await comeBlob(f, tipo, 0.93), `${nome}${i ? `-elenco-${i}` : ''}.${uscita}`);
+    return;
+  }
+  const immagini = [];
+  for (const f of fogli) immagini.push(new Uint8Array(await (await comeBlob(f, 'image/jpeg', 0.92)).arrayBuffer()));
+  scarica(creaPdf(immagini, canvas.width, canvas.height, pagina.larghezza, pagina.altezza), `${nome}.pdf`);
 }
 

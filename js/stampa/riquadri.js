@@ -176,6 +176,8 @@ function via(ctx, x, y, w, px, strada, disegna) {
       const righe = aCapo(ctx, t.nomi[t.tipi.indexOf(tipo)], largo - 20 * px);
       if (disegna) cartello(ctx, px, tipo, xt + 7 * px, y + h + 8 * px, 14);
       h += testo(ctx, righe, xt + 20 * px, y + h, 15 * px, 'rgba(255,255,255,.75)', disegna);
+      const quando = t.quando?.[t.tipi.indexOf(tipo)];
+      if (quando) h += testo(ctx, aCapo(ctx, quando, largo), xt, y + h, 15 * px, '#fff', disegna);
     }
     carattere(ctx, px, 10.5);
     h += testo(ctx, aCapo(ctx, t.misura, largo), xt, y + h, 15 * px, '#fff', disegna);
@@ -184,11 +186,28 @@ function via(ctx, x, y, w, px, strada, disegna) {
 }
 
 const bordoVia = (ctx, px, x, y, h, strada) => {
-  const colori = [...new Set(strada.tratti.flatMap((t) => t.tipi).map(coloreTipo))];
+  const colori = strada.colore ? [strada.colore] : [...new Set(strada.tratti.flatMap((t) => t.tipi).map(coloreTipo))];
   colori.forEach((c, i) => pieno(ctx, x, y + (h / colori.length) * i, 4 * px, h / colori.length, 1.5 * px, c));
 };
 
-const notaEscluse = (n) => (n === 1 ? '… e 1 altra strada non in elenco' : `… e altre ${n} strade non in elenco`);
+const notaEscluse = (n) => (n === 1 ? '… e 1 altra: vedi l’elenco allegato' : `… e altre ${n}: vedi l’elenco allegato`);
+
+// Elenco completo su un foglio a sé: le voci da `da` in poi in `colonne` colonne; restituisce la prima che non ci sta
+export function elencoCompleto(ctx, { x, y, w, h }, px, colonne, voci, da) {
+  const passo = w / colonne;
+  const larga = passo - 8 * px;
+  const altezze = voci.slice(da).map((s) => via(ctx, 0, 0, larga, px, s, false) + 4 * px);
+  // una voce più alta del foglio non deve fermare l'elenco
+  const posti = distribuisci(altezze.map((a) => Math.min(a, h)), h, colonne);
+  posti.forEach((p, i) => {
+    const strada = voci[da + i];
+    const xv = x + p.colonna * passo, yv = y + p.y, hv = altezze[i] - 4 * px;
+    pieno(ctx, xv, yv, larga, hv, 4 * px, '#1f2937');
+    bordoVia(ctx, px, xv, yv, hv, strada);
+    via(ctx, xv, yv, larga, px, strada, true);
+  });
+  return da + Math.max(1, posti.length);
+}
 
 // Distribuisce le altezze in `colonne` colonne alte `spazio`: quante voci entrano, in ordine, e in quale colonna
 export function distribuisci(altezze, spazio, colonne) {

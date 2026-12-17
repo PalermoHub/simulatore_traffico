@@ -66,6 +66,13 @@ const rigaCircolazione = (c) => {
   return `${c.testo}${quando ? ` Dal ${quando.inizio} al ${quando.fine}.` : ''}`;
 };
 
+/* Di una linea il cartello va a metà del suo tratto centrale. */
+function posizioneCambio({ linea, punto }) {
+  if (!linea) return punto;
+  const k = Math.floor((linea.length - 1) / 2);
+  return [(linea[k][0] + linea[k + 1][0]) / 2, (linea[k][1] + linea[k + 1][1]) / 2];
+}
+
 function disegnaCircolazione() {
   const voci = circolazioneMostrata();
   App.mappa.getSource('circolazione').setData({ type: 'FeatureCollection', features: voci.filter((c) => c.linea)
@@ -79,10 +86,7 @@ function disegnaCircolazione() {
     const scheda_ = nuovo('div', undefined, 'popup');
     scheda_.append(nuovo('strong', c.tipo === 'senso_invertito' ? 'Senso di marcia invertito' : 'Svolta obbligata'),
       nuovo('div', rigaCircolazione(c)));
-    // di una linea il cartello va a metà del suo tratto centrale
-    const l = c.linea, k = l && Math.floor((l.length - 1) / 2);
-    const punto = l ? [(l[k][0] + l[k + 1][0]) / 2, (l[k][1] + l[k + 1][1]) / 2] : c.punto;
-    return new maplibregl.Marker({ element: e }).setLngLat(punto)
+    return new maplibregl.Marker({ element: e }).setLngLat(posizioneCambio(c))
       .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(scheda_)).addTo(App.mappa);
   });
   $('info-circolazione').hidden = !voci.length;

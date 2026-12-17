@@ -116,7 +116,7 @@ export function el(tag, attr = {}, ...figli) {
 }
 
 // `scala` = denominatore (es. 5000) per la stampa in scala, null per la vista attuale.
-function costruisciFoglio(map, immagine, { scala = null, centro = map.getCenter(), formato = 'A4', direzione = 'landscape', titolo = '', contenuti, righeStrade, elementi = {} } = {}) {
+function costruisciFoglio(map, immagine, { scala = null, centro = map.getCenter(), formato = 'A4', direzione = 'landscape', titolo = '', contenuti, elementi = {} } = {}) {
   const attribuzioni = attribuzioniUniche(leggiAttribuzioni());
   const data = new Date().toLocaleDateString(localeIntl(), { day: 'numeric', month: 'long', year: 'numeric' });
   const dettaglio = scala ? tr('stampa.dettaglio.scala', { scala: scala.toLocaleString(localeIntl()) }) : `zoom ${map.getZoom().toFixed(1)}`;
@@ -141,13 +141,13 @@ function costruisciFoglio(map, immagine, { scala = null, centro = map.getCenter(
         ...(v.simbolo ? [el('img', { src: v.simbolo.img.toDataURL(), alt: '' })] : []), el('span', { textContent: v.testo }))))))));
   }
   if (elementi.strade !== false && contenuti.strade.length) {
-    // al massimo 20 vie, come sul poster; le altre si contano
-    const mostrate = contenuti.strade.slice(0, 20);
-    const resto = contenuti.strade.length - mostrate.length;
     foglio.append(el('section', { className: 'stampa-strade' }, el('h2', { textContent: `Strade interessate (${contenuti.strade.length})` }),
-      el('ul', {}, ...mostrate.map((s) => el('li', { className: [...new Set(s.tratti.flatMap((t) => t.tipi))].join(' ') }, el('strong', { textContent: s.nome }),
-        ...[s.dettaglio, ...(s.altri ?? [])].map((d) => el('span', { textContent: d }))))),
-      ...(resto ? [el('p', { textContent: righeStrade(contenuti.strade.slice(20), 1)[0].testo })] : [])));
+      el('ul', {}, ...contenuti.strade.map((s) => el('li', { className: [...new Set(s.tratti.flatMap((t) => t.tipi))].join(' ') }, el('strong', { textContent: s.nome }),
+        ...[s.dettaglio, ...(s.altri ?? [])].map((d) => el('span', { textContent: d })))))));
+  }
+  if (contenuti.circolazione?.length) {
+    foglio.append(el('section', { className: 'stampa-strade' }, el('h2', { textContent: 'Cambi temporanei di circolazione' }),
+      el('ul', {}, ...contenuti.circolazione.map((t) => el('li', {}, el('span', { textContent: t }))))));
   }
   foglio.append(el('footer', { className: 'stampa-attribuzioni' }, el('h2', { textContent: tr('stampa.fonti') }),
     el('p', { textContent: [tr('stampa.poster.fonteDati'), ...attribuzioni, tr('stampa.poster.realizzazione')].join(' · ') })));
@@ -188,9 +188,8 @@ export async function esportaFile(map, { uscita, formato, direzione, posizione, 
 export async function stampaFoglio(map, { formato, direzione, scala, titolo, elementi, contenuti, centro, zoom }) {
   let esito;
   try { esito = scala || zoom != null ? await catturaInScala(map, scala, areaMappaMm(formato, direzione), pixelRatioPerFormato(formato), scala ? null : zoom, centro) : { immagine: await catturaMappa(map), centro: map.getCenter(), zoom: map.getZoom() }; } catch (e) { console.error('Stampa: cattura della mappa non riuscita', e); return false; } // i18n-ok: messaggio solo per la console
-  const { righeStrade } = await import('./contenuti.js');
   if (contenuti.segnaposto.length) esito.immagine = await conSegnaposto(esito, contenuti.segnaposto, areaMappaMm(formato, direzione));
-  const foglio = costruisciFoglio(map, esito.immagine, { scala, centro: esito.centro, formato, direzione, titolo, contenuti, righeStrade, elementi });
+  const foglio = costruisciFoglio(map, esito.immagine, { scala, centro: esito.centro, formato, direzione, titolo, contenuti, elementi });
   const pulisci = () => { URL.revokeObjectURL(esito.immagine); foglio.remove(); document.body.classList.remove('stampa-mappa'); window.removeEventListener('afterprint', pulisci); };
   document.body.append(foglio);
   document.body.classList.add('stampa-mappa');

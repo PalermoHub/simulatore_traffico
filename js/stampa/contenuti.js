@@ -40,9 +40,9 @@ const linea = (colore, { tratteggio = [], spessore = 14, alone = false } = {}) =
   tratto(spessore, 1);
 });
 
-export function disegnaSegnaposto(g, x, y, r, emoji) {
+export function disegnaSegnaposto(g, x, y, r, emoji, colore = '#B8202C') {
   g.save();
-  g.fillStyle = '#B8202C'; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
+  g.fillStyle = colore; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
   g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `${r * 1.15}px sans-serif`;
@@ -55,8 +55,14 @@ function simboloTipo(tipo) {
   return linea('#E63946', tipo === 'restringimento' ? { tratteggio: [14, 8], alone: true } : { alone: true });
 }
 
-function dettaglioVia(via) {
-  return [...via.tratti.values()].map((t) => `${[...t.tipi].map((x) => TIPI_BREVI[x]).join(' + ')} · ${t.misura}`);
+/* «dal … al …» di un tipo su un tratto: si scrive solo se nell'evento gli orari non sono tutti uguali. */
+function quandoTratto(t, tipo, diversi) {
+  const r = diversi && riepilogo([{ periodi: t.periodi.get(tipo) }]);
+  return r ? `dal ${r.inizio} al ${r.fine}` : '';
+}
+
+function dettaglioVia(via, diversi) {
+  return [...via.tratti.values()].map((t) => `${[...t.tipi].map((x) => [TIPI_BREVI[x], quandoTratto(t, x, diversi)].filter(Boolean).join(' ')).join(' + ')} · ${t.misura}`);
 }
 
 function riquadroTraffico() {
@@ -92,7 +98,7 @@ export function contenutiStampa() {
   const quando = r ? { titolo: 'Quando', info: {
     blocchi: q.blocchi, durata: q.durata.numero, durataNome: q.durata.nome,
     strade: new Set(eventoIntero().map((iv) => iv.via)).size,
-    nota: [motivo && `${motivo}.`, r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: l’elenco riporta le vie, non i singoli orari.' : ''].filter(Boolean).join(' '),
+    nota: [motivo && `${motivo}.`, r.continuo ? '' : 'Non continuativo.', r.diversi ? 'Orari diversi tra le strade: ognuna ha il suo nell’elenco.' : ''].filter(Boolean).join(' '),
   }, voci: [
     ...(motivo ? [{ testo: motivo }] : []),
     ...q.blocchi.map(([etichetta, valore]) => ({ testo: `${etichetta.replace(' Chiusura/Divieto', '')}: ${valore}` })),
@@ -102,27 +108,33 @@ export function contenutiStampa() {
   ] } : null;
 
   const legende = [];
+  const cambi = circolazioneMostrata();
   const tipi = Object.keys(TIPI_BREVI).filter((t) => voci.some((iv) => iv.tipo === t));
   const vociEvento = [
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
     ...(disegni.length ? [{ testo: 'disegnato a mano: puntinato bianco',
       simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
     ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
+    ...(cambi.length ? [{ testo: 'cambio temporaneo di circolazione', simbolo: linea(VIOLA, { alone: true }) }] : []),
   ];
   if (vociEvento.length) legende.push({ titolo: 'Evento', voci: vociEvento });
   if (risultato && App.mostrato) legende.push(riquadroTraffico());
 
   const oggetto = ((ev && eventoIntero()[0]) || {}).via;
   const strade = raggruppaVie(voci, oggetto).map((v) => {
-    const [dettaglio, ...altri] = dettaglioVia(v);
-    const tratti = [...v.tratti.values()].map((t) => ({ tipi: [...t.tipi], nomi: [...t.tipi].map((x) => TIPI[x]), misura: t.misura }));
+    const [dettaglio, ...altri] = dettaglioVia(v, r?.diversi);
+    const tratti = [...v.tratti.values()].map((t) => ({ tipi: [...t.tipi], nomi: [...t.tipi].map((x) => TIPI[x]),
+      quando: [...t.tipi].map((x) => quandoTratto(t, x, r?.diversi)), misura: t.misura }));
     return { nome: v.nome, dettaglio, ...(altri.length ? { altri } : {}), tratti };
   });
 
   return {
     titolo: (ev && ev.nome && ev.nome.trim()) || TITOLO_RISERVA,
     sottotitolo, quando, legende, strade,
-    segnaposto: punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
+    circolazione: cambi.map(rigaCircolazione),
+    // i cartelli sono elementi sopra la mappa come i segnaposto: la cattura non li prende
+    segnaposto: [...punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
+      ...cambi.map((c) => { const [lon, lat] = posizioneCambio(c); return { lon, lat, emoji: ICONE_CIRCOLAZIONE[c.tipo], colore: VIOLA }; })],
   };
 }
 
