@@ -110,6 +110,26 @@ function riquadroDurata(r) {
   return { numero: valore, nome: r.continuo ? 'giorni di durata' : 'giorni in tutto' };
 }
 
+/* Righe «quando» e riquadro della durata. Se chiusure, divieti o restringimenti hanno date diverse, un
+   solo inizio e una sola fine farebbero sembrare tutto in vigore per l'intero periodo: si dicono per tipo. */
+const NOMI_QUANDO = { chiusura_transito: 'chiusura al transito', divieto_sosta_rimozione: 'divieto di sosta', restringimento: 'restringimento' };
+
+function quandoEvento(interventi) {
+  const tutto = riepilogo(interventi);
+  if (!tutto) return null;
+  const tipi = Object.keys(NOMI_QUANDO)
+    .map((tipo) => ({ tipo, r: riepilogo(interventi.filter((iv) => iv.tipo === tipo)) })).filter((x) => x.r);
+  if (new Set(tipi.map(({ r }) => `${r.inizio} ${r.fine}`)).size < 2) {
+    return { perTipo: false, blocchi: [['Inizio Chiusura/Divieto', tutto.inizio], ['Fine Chiusura/Divieto', tutto.fine]],
+      durata: riquadroDurata(tutto) };
+  }
+  const primo = tipi[0];
+  return { perTipo: true,
+    blocchi: tipi.flatMap(({ tipo, r }) => [[`Inizio ${NOMI_QUANDO[tipo]}`, r.inizio], [`Fine ${NOMI_QUANDO[tipo]}`, r.fine]]),
+    durata: { numero: riquadroDurata(primo.r).numero,
+      nome: `${riquadroDurata(primo.r).nome.replace('giorni di durata', 'giorni di')} ${NOMI_QUANDO[primo.tipo].split(' ')[0]}` } };
+}
+
 /* La causa dell'evento mostrato: quello in preparazione o quello calcolato. */
 const causaMostrata = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.causa;
 
@@ -137,13 +157,16 @@ function disegnaInformazioni(interventi) {
   $('info-strade').textContent = vie;
   $('info-strade-nome').textContent = vie === 1 ? 'strada' : 'strade';
   if (!r) { $('info-nota').textContent = ''; return; }
-  $('info-inizio').textContent = r.inizio;
-  $('info-fine').textContent = r.fine;
-  const durata = riquadroDurata(r);
-  $('info-durata').textContent = durata.numero;
-  $('info-durata-nome').textContent = durata.nome;
+  const quando = quandoEvento(interventi);
+  $('info-quando').replaceChildren(...quando.blocchi.map(([etichetta, valore]) => {
+    const riga = nuovo('div');
+    riga.append(nuovo('dt', etichetta), nuovo('dd', valore));
+    return riga;
+  }));
+  $('info-durata').textContent = quando.durata.numero;
+  $('info-durata-nome').textContent = quando.durata.nome;
   $('info-nota').textContent = [r.continuo ? '' : 'Non continuativo.',
-    r.diversi ? 'Orari diversi tra le strade: passa sopra una strada per il suo.' : ''].filter(Boolean).join(' ');
+    r.diversi ? 'Orari diversi tra le strade: ognuna ha il suo nell’elenco.' : ''].filter(Boolean).join(' ');
 }
 
 /* Interventi e disegni dell'evento mostrato, senza i filtri del momento e della legenda. */
@@ -180,8 +203,9 @@ function raggruppaVie(interventi, oggetto) {
     if (contaPosti(iv) && (!iv.disegno || iv.posti)) v.posti.push(iv.posti);
     // lo stesso tratto con più interventi si misura una volta sola; tratti diversi non si sommano
     const chiave = iv.disegno ? iv.id : chiaveRiga({ archi: iv.tratto });
-    const t = v.tratti.get(chiave) || { tipi: new Set(), motivi: new Set(), misura: misura(iv) };
+    const t = v.tratti.get(chiave) || { tipi: new Set(), periodi: new Map(), motivi: new Set(), misura: misura(iv) };
     t.tipi.add(iv.tipo);
+    t.periodi.set(iv.tipo, [...(t.periodi.get(iv.tipo) || []), ...iv.periodi]);
     const proprio = motivoProprio(iv, causaMostrata());
     if (proprio) t.motivi.add(proprio);
     v.tratti.set(chiave, t);
@@ -204,13 +228,18 @@ function disegnaElenco(interventi) {
   const vie = raggruppaVie(interventi, (eventoIntero()[0] || {}).via);
   $('elenco-strade').hidden = !vie.length;
   $('conta-strade').textContent = vie.length;
+  const diversi = Boolean(riepilogo(eventoIntero())?.diversi);
   $('lista-strade').replaceChildren(...vie.map((v) => {
     const li = nuovo('li');
     const b = nuovo('button');
     b.type = 'button';
     b.className = [...v.tipi].join(' ');
     b.append(nuovo('strong', v.nome), ...[...v.tratti.values()].flatMap((t) => [
-      tipiConSegnale([...t.tipi]), nuovo('span', t.misura, 'misura')]));
+      ...[...t.tipi].flatMap((tipo) => {
+        // con orari diversi ogni tipo porta il suo: il riquadro non basta a dirli
+        const r = diversi && riepilogo([{ periodi: t.periodi.get(tipo) }]);
+        return [tipiConSegnale([tipo]), ...(r ? [nuovo('span', `dal ${r.inizio} al ${r.fine}`, 'quando')] : [])];
+      }), nuovo('span', t.misura, 'misura')]));
     if (v.posti.length) b.append(nuovo('span', testoPosti(unisciPosti(v.posti)), 'posti'));
     b.addEventListener('click', () => {
       App.mappa.getSource('ramo').setData({ type: 'FeatureCollection',

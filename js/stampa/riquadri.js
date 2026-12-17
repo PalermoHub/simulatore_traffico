@@ -93,7 +93,7 @@ export function informazioni(ctx, u, x, y, w, px, { quando, voci = [] }, disegna
   h += testo(ctx, ['Informazioni'], x + 14 * px, y + h, 20 * px, '#fff', disegna) + 4 * px;
   if (quando?.info) {
     const d = quando.info;
-    const blocchi = [['INIZIO CHIUSURA/DIVIETO', d.inizio], ['FINE CHIUSURA/DIVIETO', d.fine]];
+    const blocchi = d.blocchi.map(([etichetta, valore]) => [etichetta.toUpperCase(), valore]);
     const hQ = 12 * px + blocchi.length * 34 * px;
     if (disegna) {
       pieno(ctx, x + 10 * px, y + h, w - 20 * px, hQ, 8 * px, VELO);

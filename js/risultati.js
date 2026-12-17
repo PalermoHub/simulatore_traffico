@@ -293,12 +293,13 @@ function mostraChiusure() {
   ['esito', 'ingorghi', 'ramo'].forEach((s) => App.mappa.getSource(s).setData(vuota()));
   aggiornaInterventi();
   const quando = riepilogo(interventi);
+  const perTipo = quandoEvento(interventi);
   const quante = (tipo, uno, molti) => {
     const n = new Set(interventi.filter((iv) => iv.tipo === tipo).map((iv) => iv.via)).size;
     return n ? [`${n} ${n === 1 ? uno : molti}`] : [];
   };
   const righe = [
-    ...(quando ? [`Inizio: ${quando.inizio}. Fine: ${quando.fine}.`,
+    ...(perTipo?.perTipo ? perTipo.blocchi.map(([etichetta, valore]) => `${etichetta}: ${valore}.`) : quando ? [`Inizio: ${quando.inizio}. Fine: ${quando.fine}.`,
       `Durata${quando.continuo ? '' : ' in tutto (non continuativa)'}: ${durataLeggibile(quando.ore).valore} ${durataLeggibile(quando.ore).unita === 'ore' ? 'h' : 'giorni'}.`] : []),
     [...quante('chiusura_transito', 'strada chiusa', 'strade chiuse'),
       ...quante('divieto_sosta_rimozione', 'strada con divieto di sosta', 'strade con divieto di sosta'),

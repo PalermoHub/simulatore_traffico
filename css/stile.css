@@ -236,6 +236,7 @@ dialog a { color:var(--meno); }
 #lista-strade strong { display:block; font-weight:600; font-size:13px; }
 #lista-strade span { display:block; font-size:11px; color:var(--leg-secondario); }
 #lista-strade span.tipo { display:flex; align-items:center; margin:2px 0; }
+#lista-strade span.quando { margin:0 0 3px; }
 #lista-strade span.misura { color:var(--leg-testo); margin-bottom:3px; }
 .nota-civici { margin:0; padding:0 14px 8px; font-size:11px; opacity:.7; }
 #vicine-elenco .misura { font-size:13px; font-weight:600; }
