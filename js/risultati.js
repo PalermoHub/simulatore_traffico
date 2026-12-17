@@ -305,6 +305,7 @@ function mostraChiusure() {
       ...quante('divieto_sosta_rimozione', 'strada con divieto di sosta', 'strade con divieto di sosta'),
       ...quante('restringimento', 'strada ristretta', 'strade ristrette')].join(' · '),
     ...noteSosta(interventi),
+    ...circolazioneMostrata().map((c) => `Cambio temporaneo: ${rigaCircolazione(c)}`),
     'In mappa: le strade interessate; passaci sopra per il loro orario.',
   ];
   $('chiusure-testo').replaceChildren(...righe.filter(Boolean).map((t) => nuovo('div', t)));

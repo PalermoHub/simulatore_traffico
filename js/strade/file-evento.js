@@ -124,6 +124,11 @@ export function leggiFile(testo, esiste) {
   if (!Array.isArray(grezzi)) throw new Error('nel file l’elenco dei disegni non è leggibile');
   if (grezzi.length > INTERVENTI) throw new Error('il file ha troppi disegni');
   const disegni = grezzi.map((d, k) => disegno(d, k + 1, esiste));
+  // cambi temporanei di circolazione: si tengono i soli che la mappa sa mostrare
+  const circolazione = (Array.isArray(e.circolazione) ? e.circolazione : []).filter((c) => oggetto(c)
+    && ['senso_invertito', 'svolta_sx', 'svolta_dx'].includes(c.tipo) && typeof c.testo === 'string' && periodiBuoni(c.periodi)
+    && (Array.isArray(c.linea) ? c.linea.length >= 2 && c.linea.every((p) => Array.isArray(p) && inTerra(...p))
+      : Array.isArray(c.punto) && inTerra(...c.punto)));
   const visti = new Set();
   [...interventi, ...disegni].forEach((iv, k) => {
     while (visti.has(iv.id)) iv.id = `${iv.id}-${k + 1}`;
@@ -132,7 +137,7 @@ export function leggiFile(testo, esiste) {
   const giorni = [...interventi, ...disegni].flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
   if (giorni > GIORNI_TOTALI) throw new Error('i periodi del file coprono troppi giorni in tutto');
   return { id: null, nome: e.nome, causa: typeof e.causa === 'string' ? e.causa : '', festivi, punti,
-    interventi, disegni, in_sospeso: [], note_ordinanza: [] };
+    interventi, disegni, ...(circolazione.length ? { circolazione } : {}), in_sospeso: [], note_ordinanza: [] };
 }
 
 /* Un file di data/eventi/ può portare il solo evento (senza traffico calcolato): si completa con parti vuote. */

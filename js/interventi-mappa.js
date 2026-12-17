@@ -53,6 +53,51 @@ function disegnaPunti() {
   });
 }
 
+/* Cambi temporanei della circolazione dettati dall'ordinanza: sensi invertiti (la linea è disegnata nel
+   NUOVO verso) e svolte obbligate. Si mostrano soltanto: il calcolo del traffico non li considera. */
+const VIOLA = '#6d28d9';
+const ICONE_CIRCOLAZIONE = { senso_invertito: '⇄', svolta_sx: '↰', svolta_dx: '↱' };
+let marcatoriCircolazione = [];
+
+const circolazioneMostrata = () => (App.modo === 'evento' ? evento : App.risultato?.evento)?.circolazione || [];
+
+const rigaCircolazione = (c) => {
+  const quando = riepilogo([{ periodi: c.periodi }]);
+  return `${c.testo}${quando ? ` Dal ${quando.inizio} al ${quando.fine}.` : ''}`;
+};
+
+function disegnaCircolazione() {
+  const voci = circolazioneMostrata();
+  App.mappa.getSource('circolazione').setData({ type: 'FeatureCollection', features: voci.filter((c) => c.linea)
+    .map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c.linea } })) });
+  // sopra le frecce del senso abituale (js/sensi.js), che qui direbbero il contrario
+  ['circolazione', 'circolazione-frecce'].forEach((id) => App.mappa.moveLayer(id, 'confini'));
+  marcatoriCircolazione.forEach((m) => m.remove());
+  marcatoriCircolazione = voci.map((c) => {
+    const e = nuovo('div', ICONE_CIRCOLAZIONE[c.tipo], 'punto-circolazione');
+    e.title = rigaCircolazione(c);
+    const scheda_ = nuovo('div', undefined, 'popup');
+    scheda_.append(nuovo('strong', c.tipo === 'senso_invertito' ? 'Senso di marcia invertito' : 'Svolta obbligata'),
+      nuovo('div', rigaCircolazione(c)));
+    // di una linea il cartello va a metà del suo tratto centrale
+    const l = c.linea, k = l && Math.floor((l.length - 1) / 2);
+    const punto = l ? [(l[k][0] + l[k + 1][0]) / 2, (l[k][1] + l[k + 1][1]) / 2] : c.punto;
+    return new maplibregl.Marker({ element: e }).setLngLat(punto)
+      .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(scheda_)).addTo(App.mappa);
+  });
+  $('info-circolazione').hidden = !voci.length;
+}
+
+/* Freccia bianca che MapLibre ripete lungo la linea, nel verso delle coordinate. */
+function frecciaCircolazione() {
+  const tela_ = document.createElement('canvas');
+  tela_.width = tela_.height = 24;
+  const g = tela_.getContext('2d');
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(8, 5); g.lineTo(16, 12); g.lineTo(8, 19); g.stroke();
+  return g.getImageData(0, 0, 24, 24);
+}
+
 /* Lunghezza ed estremi dei civici di un tratto (o di una voce di «Strade vicine»). */
 const misura = (v) => `${numero(v.lunghezza_m)} m · ${v.disegno ? 'disegnato a mano' : v.civici || 'civici non disponibili'}`;
 
@@ -268,6 +313,7 @@ function aggiornaInterventi() {
   const sorgente = App.mappa && App.mappa.getSource('interventi');
   if (!sorgente) return;
   disegnaPunti();
+  disegnaCircolazione();
   const tutti = interventiMostrati();
   const mostrati = tutti.filter((iv) => !tipiNascosti.has(iv.tipo));
   const inMappa = vociSulleStrade().filter((iv) => !tipiNascosti.has(iv.tipo));
@@ -460,6 +506,13 @@ function creaInterventi() {
   // il puntinato bianco distingue i tratti disegnati a mano dalle strade della rete
   m.addLayer({ id: 'int-disegno', type: 'line', source: 'interventi', filter: ['has', 'disegno'], layout: { 'line-cap': 'round' },
     paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [0.1, 2.5] } }, 'tratto');
+  m.addSource('circolazione', { type: 'geojson', data: vuota() });
+  m.addImage('freccia-circolazione', frecciaCircolazione());
+  m.addLayer({ id: 'circolazione', type: 'line', source: 'circolazione', layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': VIOLA, 'line-width': 12 } }, 'tratto');
+  m.addLayer({ id: 'circolazione-frecce', type: 'symbol', source: 'circolazione', layout: { 'symbol-placement': 'line',
+    'symbol-spacing': 28, 'icon-image': 'freccia-circolazione', 'icon-size': 0.7, 'icon-allow-overlap': true,
+    'icon-ignore-placement': true } }, 'tratto');
   // le strade scelte in mappa da «Strade vicine»: sotto le linee, l'alone le circonda senza coprirne i colori
   m.addSource('selezione', { type: 'geojson', data: vuota() });
   m.addLayer({ id: 'selezione', type: 'line', source: 'selezione', layout: { 'line-cap': 'round', 'line-join': 'round' },
