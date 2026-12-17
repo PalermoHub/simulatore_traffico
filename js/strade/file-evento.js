@@ -17,6 +17,7 @@ const PERIODI = 50;
 const PUNTI_LINEA = 200;  // come in js/disegni-dati.js
 const MOTIVO_MASSIMO = 120;  // come in js/motivo.js
 
+const TESTO_CAMBIO = 300;
 const oggetto = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const numeroONullo = (v) => v === null || Number.isFinite(v);
 
@@ -125,16 +126,21 @@ export function leggiFile(testo, esiste) {
   if (grezzi.length > INTERVENTI) throw new Error('il file ha troppi disegni');
   const disegni = grezzi.map((d, k) => disegno(d, k + 1, esiste));
   // cambi temporanei di circolazione: si tengono i soli che la mappa sa mostrare
-  const circolazione = (Array.isArray(e.circolazione) ? e.circolazione : []).filter((c) => oggetto(c)
+  const cambi = e.circolazione ?? [];
+  if (!Array.isArray(cambi) || cambi.length > INTERVENTI) throw new Error('i cambi di circolazione nel file non sono validi');
+  const posizione = (p) => Array.isArray(p) && p.length === 2 && inTerra(...p);
+  // si tengono i soli campi e le voci che la mappa sa mostrare
+  const circolazione = cambi.filter((c) => oggetto(c)
     && ['senso_invertito', 'svolta_sx', 'svolta_dx'].includes(c.tipo) && typeof c.testo === 'string' && periodiBuoni(c.periodi)
-    && (Array.isArray(c.linea) ? c.linea.length >= 2 && c.linea.every((p) => Array.isArray(p) && inTerra(...p))
-      : Array.isArray(c.punto) && inTerra(...c.punto)));
+    && (Array.isArray(c.linea) ? c.linea.length >= 2 && c.linea.length <= PUNTI_LINEA && c.linea.every(posizione) : posizione(c.punto)))
+    .map((c, k) => ({ id: typeof c.id === 'string' ? c.id : `fv${k + 1}`, tipo: c.tipo, testo: c.testo.slice(0, TESTO_CAMBIO),
+      periodi: c.periodi, ...(Array.isArray(c.linea) ? { linea: c.linea } : { punto: c.punto }) }));
   const visti = new Set();
   [...interventi, ...disegni].forEach((iv, k) => {
     while (visti.has(iv.id)) iv.id = `${iv.id}-${k + 1}`;
     visti.add(iv.id);
   });
-  const giorni = [...interventi, ...disegni].flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
+  const giorni = [...interventi, ...disegni, ...circolazione].flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
   if (giorni > GIORNI_TOTALI) throw new Error('i periodi del file coprono troppi giorni in tutto');
   return { id: null, nome: e.nome, causa: typeof e.causa === 'string' ? e.causa : '', festivi, punti,
     interventi, disegni, ...(circolazione.length ? { circolazione } : {}), in_sospeso: [], note_ordinanza: [] };
