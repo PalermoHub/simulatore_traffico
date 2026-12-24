@@ -40,7 +40,7 @@ const linea = (colore, { tratteggio = [], spessore = 14, alone = false } = {}) =
   tratto(spessore, 1);
 });
 
-// Cartello quadrato di ingressi e regia: `cartello` è una voce di CARTELLI (js/interventi-mappa.js).
+// Cartello quadrato di ingressi e area tecnica: `cartello` è una voce di CARTELLI (js/interventi-mappa.js).
 function disegnaCartello(g, x, y, r, { colore, disegno, etichetta }, conEtichetta) {
   const m = etichetta && conEtichetta ? r * 1.25 : r;
   g.save();

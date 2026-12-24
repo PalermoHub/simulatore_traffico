@@ -26,12 +26,12 @@ function disegniMostrati() {
 }
 
 /* ---------- luoghi dell'evento: solo segnaposto, non entrano nel calcolo ---------- */
-const ICONE_PUNTO = { palco: '🎤', regia: '🎛️', set: '🎬', festa: '🎉', ritrovo: '🚩', ingresso: '🚪', 'ingresso disabili': '♿', pullman: '🚌', altro: '📍' };
-/* Ingressi e regia hanno un cartello quadrato, non l'emoji: verde con la freccia nella porta, blu con la carrozzina,
+const ICONE_PUNTO = { palco: '🎤', 'area tecnica': '🎛️', set: '🎬', festa: '🎉', ritrovo: '🚩', ingresso: '🚪', 'ingresso disabili': '♿', pullman: '🚌', altro: '📍' };
+/* Ingressi e area tecnica hanno un cartello quadrato, non l'emoji: verde con la freccia nella porta, blu con la carrozzina,
    grigio con i cursori del mixer.
    `disegno` è un tracciato 24×24, usato sia in mappa (svg) sia in stampa (Path2D). */
 const CARTELLI = {
-  regia: { colore: '#475569', testo: 'regia', etichetta: 'REGIA',
+  'area tecnica': { colore: '#475569', testo: 'area tecnica', etichetta: 'AREA TECNICA',
     disegno: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z' },
   ingresso: { colore: '#15803d', testo: 'ingresso con biglietto',
     disegno: 'M11 7 9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5zM20 19h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8z' },
@@ -584,7 +584,7 @@ function creaInterventi() {
   }));
   m.addSource('sagome', { type: 'geojson', data: vuota() });
   m.addLayer({ id: 'sagome', type: 'fill', source: 'sagome',
-    paint: { 'fill-color': ['match', ['get', 'tipo'], 'regia', '#64748b', COLORE_SAGOMA], 'fill-opacity': 0.92 } }, 'tratto');
+    paint: { 'fill-color': ['match', ['get', 'tipo'], 'area tecnica', '#64748b', COLORE_SAGOMA], 'fill-opacity': 0.92 } }, 'tratto');
   m.addLayer({ id: 'sagome-bordo', type: 'line', source: 'sagome', paint: { 'line-color': '#fff', 'line-width': 1.5 } }, 'tratto');
   m.addSource('interventi', { type: 'geojson', data: vuota() });
   const livello = (id, tipo, paint, cap = 'round') => m.addLayer({ id, type: 'line', source: 'interventi',
