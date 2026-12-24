@@ -74,7 +74,7 @@ export function disegnaSegnapostoSu(ctx, proj, area, segnaposto, raggio, origine
   for (const s of segnaposto) {
     const q = proj.verso(s.lon, s.lat);
     if (q.x < 0 || q.y < 0 || q.x > area.larghezza || q.y > area.altezza) continue;
-    disegnaSegnaposto(ctx, origine.x + q.x, origine.y + q.y, raggio, s.emoji, s.colore, s.cartello);
+    disegnaSegnaposto(ctx, origine.x + q.x, origine.y + q.y, raggio, s.emoji, s.colore, s.cartello, true, s.logo);
   }
 }
 

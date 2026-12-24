@@ -119,6 +119,11 @@ export function leggiFile(testo, esiste) {
   if (!Array.isArray(punti) || !punti.every((p) => oggetto(p) && inTerra(p.lon, p.lat))) {
     throw new Error('un segnaposto nel file non è valido');
   }
+  // sagoma e logo dei punti: si scartano se malformati; il logo solo fra le immagini del sito, mai da un altro indirizzo
+  const puliti = punti.map(({ area, logo, ...p }) => ({ ...p,
+    ...(Array.isArray(area) && area.length >= 3 && area.length <= PUNTI_LINEA
+      && area.every((c) => Array.isArray(c) && c.length === 2 && inTerra(...c)) ? { area } : {}),
+    ...(typeof logo === 'string' && /^img\/[\w-]+\.(png|jpg)$/.test(logo) ? { logo } : {}) }));
   if (e.interventi.length > INTERVENTI) throw new Error('il file ha troppi interventi');
   const interventi = e.interventi.map((iv, k) => intervento(iv, k + 1, esiste));
   const grezzi = e.disegni ?? [];
@@ -142,7 +147,7 @@ export function leggiFile(testo, esiste) {
   });
   const giorni = [...interventi, ...disegni, ...circolazione].flatMap((iv) => iv.periodi).reduce((s, p) => s + giorniDi(p), 0);
   if (giorni > GIORNI_TOTALI) throw new Error('i periodi del file coprono troppi giorni in tutto');
-  return { id: null, nome: e.nome, causa: typeof e.causa === 'string' ? e.causa : '', festivi, punti,
+  return { id: null, nome: e.nome, causa: typeof e.causa === 'string' ? e.causa : '', festivi, punti: puliti,
     interventi, disegni, ...(circolazione.length ? { circolazione } : {}), in_sospeso: [], note_ordinanza: [] };
 }
 
