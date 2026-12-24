@@ -40,7 +40,27 @@ const linea = (colore, { tratteggio = [], spessore = 14, alone = false } = {}) =
   tratto(spessore, 1);
 });
 
-export function disegnaSegnaposto(g, x, y, r, emoji, colore = '#B8202C') {
+// Cartello quadrato degli ingressi: `cartello` è una voce di CARTELLI (js/interventi-mappa.js).
+function disegnaCartello(g, x, y, r, { colore, disegno, etichetta }, conEtichetta) {
+  const m = etichetta && conEtichetta ? r * 1.25 : r;
+  g.save();
+  g.fillStyle = colore; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
+  g.beginPath(); g.roundRect(x - m, y - m, 2 * m, 2 * m, m * 0.35); g.fill(); g.stroke();
+  if (etichetta && conEtichetta) {
+    g.font = `bold ${r * 0.72}px Montserrat, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = g.measureText(etichetta).width + r * 0.7, cy = y + m + r * 0.8;
+    g.lineWidth = r * 0.08;
+    g.beginPath(); g.roundRect(x - w / 2, cy - r * 0.55, w, r * 1.1, r * 0.25); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.fillText(etichetta, x, cy);
+  }
+  g.fillStyle = '#fff';
+  g.translate(x - m * 0.8, y - m * 0.8); g.scale(m * 1.6 / 24, m * 1.6 / 24);
+  g.fill(new Path2D(disegno));
+  g.restore();
+}
+
+export function disegnaSegnaposto(g, x, y, r, emoji, colore = '#B8202C', cartello = null, conEtichetta = true) {
+  if (cartello) { disegnaCartello(g, x, y, r, cartello, conEtichetta); return; }
   g.save();
   const divieto = colore === 'divieto'; // cartello bianco cerchiato e barrato di rosso
   g.fillStyle = divieto ? '#fff' : colore; g.strokeStyle = divieto ? '#c8102e' : '#fff'; g.lineWidth = r * (divieto ? 0.26 : 0.16);
@@ -120,7 +140,8 @@ export function contenutiStampa() {
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
     ...(disegni.length ? [{ testo: 'disegnato a mano: puntinato bianco',
       simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
-    ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: `segnaposto: ${t}`, simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t])) })),
+    ...[...new Set(punti.map((p) => p.tipo))].map((t) => ({ testo: CARTELLI[t]?.testo ?? `segnaposto: ${t}`,
+      simbolo: tela((g) => disegnaSegnaposto(g, 32, 32, 28, ICONE_PUNTO[t], undefined, CARTELLI[t], false)) })),
     ...(cambi.length ? [{ testo: 'cambio temporaneo di circolazione', simbolo: linea(VIOLA, { alone: true }) }] : []),
     ...(alcol ? [{ testo: 'vietata la vendita di alcol (31/12–1/1)', simbolo: linea(VERDE_ALCOL, { tratteggio: [14, 8] }) }] : []),
   ];
@@ -140,7 +161,7 @@ export function contenutiStampa() {
     sottotitolo, quando, legende, strade,
     circolazione: cambi.map(rigaCircolazione),
     // i cartelli sono elementi sopra la mappa come i segnaposto: la cattura non li prende
-    segnaposto: [...punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo] })),
+    segnaposto: [...punti.map((p) => ({ lon: p.lon, lat: p.lat, tipo: p.tipo, nome: p.nome, emoji: ICONE_PUNTO[p.tipo], cartello: CARTELLI[p.tipo] })),
       ...cambi.map((c) => { const [lon, lat] = posizioneCambio(c); return { lon, lat, emoji: ICONE_CIRCOLAZIONE[c.tipo], colore: VIOLA }; }),
       ...(alcol ? [{ lon: alcol.punto[0], lat: alcol.punto[1], emoji: '🍷', colore: 'divieto' }] : [])],
   };

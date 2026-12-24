@@ -277,17 +277,17 @@ function noteSosta(interventi) {
 }
 
 /* Testo scritto a mano per l'evento (evento.testo, una riga per voce): «## » e «### » titoli, «- » elenco,
-   «[etichetta](data/pdf/nome.pdf)» link a un PDF del sito (nessun altro indirizzo). Solo textContent: il testo arriva da un file. */
+   «[etichetta](indirizzo)» link a un PDF del sito, al Comune o a Vivaticket (nessun altro indirizzo). Solo textContent: il testo arriva da un file. */
 function testoEvento(righe) {
   const out = [];
   let elenco = null;
   for (const riga of righe) {
     const [, segno, testo] = /^(###|##|-)? ?(.*)$/s.exec(String(riga));
-    const pdf = /^\[([^\]]+)\]\((data\/pdf\/[\w-]+\.pdf)\)$/.exec(String(riga));
-    if (pdf) {
+    const link = /^\[([^\]]+)\]\((data\/pdf\/[\w-]+\.pdf|https:\/\/www\.(?:comune\.palermo\.it|vivaticket\.com)\/[\w/-]*)\)$/.exec(String(riga));
+    if (link) {
       elenco = null;
       const p = nuovo('p');
-      p.append(Object.assign(nuovo('a', pdf[1]), { href: pdf[2], target: '_blank', rel: 'noopener' }));
+      p.append(Object.assign(nuovo('a', link[1]), { href: link[2], target: '_blank', rel: 'noopener' }));
       out.push(p);
     } else if (segno === '-') {
       if (!elenco) out.push(elenco = nuovo('ul'));

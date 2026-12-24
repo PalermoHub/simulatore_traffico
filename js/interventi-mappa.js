@@ -26,7 +26,28 @@ function disegniMostrati() {
 }
 
 /* ---------- luoghi dell'evento: solo segnaposto, non entrano nel calcolo ---------- */
-const ICONE_PUNTO = { palco: '🎤', set: '🎬', festa: '🎉', ritrovo: '🚩', altro: '📍' };
+const ICONE_PUNTO = { palco: '🎤', set: '🎬', festa: '🎉', ritrovo: '🚩', ingresso: '🚪', 'ingresso disabili': '♿', pullman: '🚌', altro: '📍' };
+/* Gli ingressi hanno un cartello quadrato, non l'emoji: verde con la freccia nella porta, blu con la carrozzina.
+   `disegno` è un tracciato 24×24, usato sia in mappa (svg) sia in stampa (Path2D). */
+const CARTELLI = {
+  ingresso: { colore: '#15803d', testo: 'ingresso con biglietto',
+    disegno: 'M11 7 9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5zM20 19h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8z' },
+  'ingresso disabili': { colore: '#0057b8', testo: 'ingresso per persone con disabilità', etichetta: 'INGRESSO DISABILI',
+    disegno: 'M12 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 13v-2c-1.54.02-3.09-.75-4.07-1.83l-1.29-1.43c-.17-.19-.38-.34-.61-.45H13c-.35-.2-.75-.3-1.19-.26C10.76 7.11 10 8.04 10 9.09V15c0 1.1.9 2 2 2h5v5h2v-5.5c0-1.1-.9-2-2-2h-3v-3.45c1.29 1.07 3.25 1.94 5 1.95zM12.83 18c-.41 1.16-1.52 2-2.83 2-1.66 0-3-1.34-3-3 0-1.31.84-2.41 2-2.83V12.1c-2.28.46-4 2.48-4 4.9 0 2.76 2.24 5 5 5 2.42 0 4.44-1.72 4.9-4z' },
+};
+
+function simboloCartello({ colore, disegno }, lato) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  Object.entries({ viewBox: '0 0 24 24', width: lato, height: lato, 'aria-hidden': 'true' }).forEach(([k, v]) => svg.setAttribute(k, v));
+  svg.style.background = colore;
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', disegno);
+  p.setAttribute('fill', '#fff');
+  svg.append(p);
+  return svg;
+}
+
 let marcatoriPunti = [];
 
 const titoloPunto = (p) => (p.nome ? `${p.tipo}: ${p.nome}` : p.tipo);
@@ -37,7 +58,12 @@ function disegnaPunti() {
   // gli eventi salvati prima di questa funzione non hanno «punti»
   const punti = (inModifica ? evento.punti : App.risultato && App.risultato.evento.punti) || [];
   marcatoriPunti = punti.map((p) => {
-    const e = nuovo('div', ICONE_PUNTO[p.tipo], 'punto-evento');
+    const cartello = CARTELLI[p.tipo];
+    const e = nuovo('div', cartello ? undefined : ICONE_PUNTO[p.tipo], cartello ? 'punto-cartello' : 'punto-evento');
+    if (cartello) {
+      e.append(simboloCartello(cartello, cartello.etichetta ? 36 : 28));
+      if (cartello.etichetta) e.append(nuovo('span', cartello.etichetta));
+    }
     e.title = `${titoloPunto(p)} (segnaposto, non genera traffico)`;
     const scheda_ = nuovo('div', undefined, 'popup');
     scheda_.append(nuovo('strong', p.nome || p.tipo), nuovo('div', `${ICONE_PUNTO[p.tipo]} ${p.tipo} dell’evento`, 'stato-luogo'),
@@ -51,6 +77,11 @@ function disegnaPunti() {
     });
     return m;
   });
+  $('info-cartelli').replaceChildren(...Object.keys(CARTELLI).filter((t) => punti.some((p) => p.tipo === t)).map((t) => {
+    const riga = nuovo('p');
+    riga.append(simboloCartello(CARTELLI[t], 20), nuovo('span', CARTELLI[t].testo));
+    return riga;
+  }));
 }
 
 /* Cambi temporanei della circolazione dettati dall'ordinanza: sensi invertiti (la linea è disegnata nel
