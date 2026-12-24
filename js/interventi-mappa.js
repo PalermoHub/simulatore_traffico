@@ -190,7 +190,7 @@ function frecciaCircolazione() {
 }
 
 /* Lunghezza ed estremi dei civici di un tratto (o di una voce di «Strade vicine»). */
-const misura = (v) => `${numero(v.lunghezza_m)} m · ${v.disegno ? 'disegnato a mano' : v.civici || 'civici non disponibili'}`;
+const misura = (v) => (v.disegno ? `${numero(v.lunghezza_m)} m` : `${numero(v.lunghezza_m)} m · ${v.civici || 'civici non disponibili'}`);
 
 /* I posti si dicono per chiusure e divieti: un restringimento non li tocca. */
 const contaPosti = (iv) => iv.tipo === 'chiusura_transito' || iv.tipo === 'divieto_sosta_rimozione';
@@ -396,7 +396,7 @@ const vociSulleStrade = () => [...interventiMostrati(), ...disegniMostrati().fla
 function disegnaTotalePosti() {
   const disegni = disegniMostrati();
   const esclusi = disegni.some((d) => contaPosti(d) && !agganciato(d))
-    ? ['I tratti disegnati a mano senza strade confermate sono esclusi.'] : [];
+    ? ['Il totale non comprende piazze e tratti senza posti censiti.'] : [];
   $('totale-posti').replaceChildren(...[...testiTotale(totaliEvento(vociSulleStrade())), ...esclusi].map((t) => nuovo('div', t)));
 }
 
@@ -598,7 +598,7 @@ function creaInterventi() {
   livello('int-restringimento', 'restringimento', { ...linea(ROSSO, 5), 'line-dasharray': [2, 1.2] }, 'butt');
   // il divieto sta sopra: dove la strada è anche chiusa si assottiglia, così si vedono entrambi
   livello('int-divieto', 'divieto_sosta_rimozione', linea(ARANCIO, ['case', ['get', 'chiuso'], 2.5, 6]));
-  // il puntinato bianco distingue i tratti disegnati a mano dalle strade della rete
+  // il puntinato bianco distingue i tratti a mano, solo mentre si compone l'evento (js/pannelli.js)
   m.addLayer({ id: 'int-disegno', type: 'line', source: 'interventi', filter: ['has', 'disegno'], layout: { 'line-cap': 'round' },
     paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [0.1, 2.5] } }, 'tratto');
   m.addSource('circolazione', { type: 'geojson', data: vuota() });

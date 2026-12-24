@@ -149,8 +149,6 @@ export function contenutiStampa() {
   const alcol = alcolMostrato();
   const vociEvento = [
     ...tipi.map((t) => ({ tipo: t, testo: TIPI[t].toLowerCase().replace(' veicolare', '').replace(' coatta', ''), simbolo: simboloTipo(t) })),
-    ...(disegni.length ? [{ testo: 'disegnato a mano: puntinato bianco',
-      simbolo: linea('#6b6b6b', { tratteggio: [3, 9], alone: true }) }] : []),
     ...[...new Set(punti.map((p) => p.tipo))].map((t) => {
       const logo = punti.find((p) => p.tipo === t && p.logo)?.logo;
       return { testo: CARTELLI[t]?.testo ?? (logo ? t : `segnaposto: ${t}`),
