@@ -1,4 +1,5 @@
 // Comandi della pagina. La mappa 3D si carica subito: ogni visita consuma quota Cesium ion.
+import { estendi, apriLivelli, mostraEsplora, conta, voceLivello } from './barra.js';
 const $ = (id) => document.getElementById(id);
 const palco = $('palco'), tasto = $('tasto'), stato = $('stato');
 const voce = new Audio();
@@ -151,8 +152,8 @@ function ferma(icona, nome) {
 function esplora() {
   if (gira) ferma('avvia', 'Riprendi');
   libero = true;
-  $('livelli').hidden = false;
-  $('livelli').open = innerWidth > 700; // sul telefono si apre a richiesta
+  mostraEsplora(true);
+  if (innerWidth > 700) { estendi(true); apriLivelli(true); } // sul telefono si apre a richiesta
   mano.textContent = '↩ Racconto';
   mano.title = 'Torna al racconto';
   mano.setAttribute('aria-label', mano.title);
@@ -160,7 +161,6 @@ function esplora() {
   adatta();
   scena.esplora(voce.currentTime);
   vista2d(false);
-  $('vista').hidden = false;
   const giroLibero = () => {
     if (!libero) return;
     scena.disegnaLibero();
@@ -171,8 +171,7 @@ function esplora() {
 }
 function racconto() {
   libero = false;
-  $('livelli').hidden = true;
-  $('vista').hidden = true;
+  mostraEsplora(false);
   scena.lascia();
   mano.textContent = '✋ Esplora';
   mano.title = 'Muovi tu la mappa';
@@ -203,7 +202,7 @@ $('condividi').onclick = async () => {
 // 2D blocca inclinazione e rotazione; in 3D la bussola mostra il nord e lo rimette in su
 function vista2d(si) {
   $('due-d').setAttribute('aria-pressed', si);
-  $('due-d').title = si ? 'Torna alla vista 3D' : 'Vista 2D dall’alto, senza rotazione';
+  $('due-d').dataset.tip = si ? 'Torna alla vista 3D' : 'Vista 2D';
   $('bussola').hidden = si;
 }
 $('due-d').onclick = () => {
@@ -213,18 +212,16 @@ $('due-d').onclick = () => {
   vista2d(si);
 };
 $('bussola').onclick = () => { chiudi(); scena.nord(); };
+$('casa').onclick = () => { chiudi(); scena.casa(); };
+$('avvicina').onclick = () => { chiudi(); scena.zoom(0.7); };
+$('allontana').onclick = () => { chiudi(); scena.zoom(1 / 0.7); };
 mano.onclick = () => (libero ? racconto() : esplora());
 // interruttori dei livelli, visibili in «Esplora»
 function creaLivelli() {
   for (const l of scena.LIVELLI) {
-    const riga = document.createElement('label'), casella = document.createElement('input');
-    casella.type = 'checkbox';
-    casella.checked = true;
-    casella.onchange = () => { chiudi(); scena.mostraLivello(l.id, casella.checked); };
-    riga.style.setProperty('--c', l.colore);
-    riga.append(casella, document.createElement('i'), l.nome);
-    $('voci').append(riga);
+    $('voci').append(voceLivello(l, (si) => { chiudi(); scena.mostraLivello(l.id, si); }));
   }
+  conta();
   // secondo livello: si vede solo quello che dispone l'ordinanza scelta
   const gruppo = document.createElement('details'), titolo = document.createElement('summary');
   titolo.textContent = 'Per ordinanza';
@@ -246,6 +243,7 @@ function adatta() {
   if (!scena) return;
   const r = $('palco').getBoundingClientRect();
   scena.adatta(r.width, r.height, $('plancia').offsetHeight);
+  document.documentElement.style.setProperty('--plancia', `${$('plancia').offsetHeight}px`);
   if (!gira && !libero) scena.disegna(voce.currentTime);
 }
 addEventListener('resize', adatta);

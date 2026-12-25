@@ -1,0 +1,97 @@
+/* Barra a vetro, ripresa da «Soprassuoli percorsi dal fuoco» (css/vetro.css), nella versione scura.
+   Retro sfocato, bordo luminoso, riflesso in alto, alone arancio sotto il cursore. */
+#barra {
+  --lv: .34; --sup-rgb: 38 33 27; --ink-rgb: 255 255 255; --sh-rgb: 0 0 0;
+  --ink: #ece6dc; --mute: #aaa093; --on-ink: #1b1814; --warm: #f0a030; --warm-ink: #f3c27a; --sel: #f0a03040;
+  position: absolute; top: 10px; right: 10px; z-index: 4; isolation: isolate; display: flex; flex-direction: column; gap: .125rem;
+  width: 3rem; max-height: calc(100dvh - var(--plancia, 130px) - 80px); padding: .375rem; border-radius: 1.5rem;
+  background: rgb(var(--sup-rgb) / .55); border: 1px solid rgb(var(--sup-rgb) / .7); color: var(--ink);
+  -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.05); backdrop-filter: blur(14px) saturate(1.9) brightness(1.05);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.95 * var(--lv))), inset 1.5px 0 0 rgb(255 255 255 / calc(.55 * var(--lv))), inset 0 -1px 0 rgb(255 255 255 / calc(.4 * var(--lv))),
+    inset 0 18px 26px -14px rgb(255 255 255 / calc(.55 * var(--lv))), inset 0 -16px 22px -14px rgb(255 255 255 / calc(.35 * var(--lv))),
+    0 10px 30px rgb(var(--sh-rgb) / .16), 0 2px 6px rgb(var(--sh-rgb) / .1);
+  transition: width .2s ease; --bx: 50%; --by: 50%;
+}
+#barra.esteso { width: 13.5rem; overflow-y: auto; scrollbar-width: none; }
+#barra::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(158deg, rgb(255 255 255 / calc(.6 * var(--lv))) 0, rgb(255 255 255 / 0) 26%),
+    radial-gradient(120% 22% at 50% 100%, rgb(255 255 255 / calc(.4 * var(--lv))), rgb(255 255 255 / 0) 100%); }
+@supports not (backdrop-filter: blur(1px)) { #barra { background: rgb(var(--sup-rgb) / .95); } }
+#barra [hidden] { display: none !important; }
+#ago { transform-origin: 12px 12px; }
+
+#barra button, #barra a {
+  position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; height: 2.25rem; padding: 0;
+  border: 0; border-radius: 1.125rem; background: none; color: var(--ink); font: 600 .8125rem/1.2 system-ui, sans-serif;
+  text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+#barra.esteso button, #barra.esteso a { justify-content: flex-start; padding: 0 .5625rem; }
+#barra button:focus-visible, #barra a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+#barra svg { flex: none; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#barra svg text { fill: currentColor; stroke: none; font: 800 13px system-ui, sans-serif; }
+#barra .bm-et { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#barra:not(.esteso) .bm-et { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+#barra button:hover, #barra a:hover { background-color: var(--sel); }
+#barra #due-d[aria-pressed="true"], #barra .bm-madre[aria-expanded="true"] { background-color: var(--warm); color: #1f1b16; }
+
+#barra .bm-sez { display: flex; flex-direction: column; gap: .125rem; margin-top: .25rem; padding-top: .25rem; border-top: 1px solid rgb(var(--ink-rgb) / .13); }
+.bm-sez-t { display: none; margin: .125rem .5625rem; font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+#barra.esteso .bm-sez-t { display: block; }
+
+.bm-testa { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: .75rem; height: 2.75rem; }
+#barra.esteso .bm-testa { justify-content: flex-start; padding: 0 .1875rem; }
+.bm-logo { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(240 160 48 / .24); color: #f0a030; }
+#barra .bm-logo svg { width: 1.25rem; height: 1.25rem; }
+.bm-tit strong { font-size: .9375rem; font-weight: 600; }
+#barra .bm-testa .bm-lato { position: absolute; inset: 0; justify-content: center; height: 100%; padding: 0; }
+#barra:not(.esteso) .bm-lato svg { opacity: 0; }
+#barra:not(.esteso) .bm-lato:hover svg, #barra:not(.esteso) .bm-lato:focus-visible svg { opacity: 1; }
+#barra:not(.esteso) .bm-testa:has(.bm-lato:hover, .bm-lato:focus-visible) .bm-logo { opacity: 0; }
+#barra.esteso .bm-testa .bm-lato { position: static; flex: none; width: 2rem; height: 2rem; margin-left: auto; }
+#barra.esteso .bm-lato svg { transform: rotate(180deg); }
+
+/* livelli annidati: «Livelli» è la voce madre, i figli hanno campione di colore e interruttore */
+.bm-fr { color: var(--mute); transition: transform .2s; }
+.bm-madre[aria-expanded="true"] .bm-fr { color: inherit; }
+.bm-madre[aria-expanded="false"] .bm-fr { transform: rotate(180deg); }
+#barra:not(.esteso) .bm-fr, #barra:not(.esteso) .bm-n, #barra:not(.esteso) .bm-figli { display: none; }
+.bm-n { flex: none; min-width: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: #f0a03033; color: var(--warm-ink); font-style: normal; font-size: .75rem; line-height: 1.25rem; text-align: center; }
+.bm-n:empty { display: none; }
+.bm-madre[aria-expanded="true"] .bm-n { background: rgb(var(--sup-rgb) / .5); }
+#barra:not(.esteso) .bm-madre.conattivi::after { content: ""; position: absolute; top: .3rem; right: .3rem; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--ink); }
+.bm-figli { flex: none; display: flex; flex-direction: column; gap: .0625rem; margin: .0625rem 0 .125rem 1.1875rem; padding-left: .25rem; border-left: 1px solid rgb(var(--ink-rgb) / .13); }
+#barra .bm-figlio { height: 2rem; gap: .5rem; font-weight: 500; }
+#barra .bm-figlio[aria-pressed="false"] { color: var(--mute); }
+#barra .bm-figlio[aria-pressed="false"] svg { opacity: .35; }
+.bm-figlio .pt { position: relative; flex: none; width: 1.25rem; height: .75rem; border-radius: 1rem; background: rgb(var(--ink-rgb) / .28); }
+.bm-figlio .pt::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(.75rem - 4px); height: calc(.75rem - 4px); border-radius: 50%; background: #fff; transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.bm-figlio[aria-pressed="true"] .pt { background: var(--ink); }
+.bm-figlio[aria-pressed="true"] .pt::after { transform: translateX(.5rem); background: var(--on-ink); }
+/* «Per ordinanza»: un secondo livello a scelta unica */
+.bm-figli details { margin-top: .25rem; border-top: 1px solid rgb(var(--ink-rgb) / .13); font-size: .8125rem; }
+.bm-figli summary { padding: .4rem .5625rem; font-weight: 600; cursor: pointer; }
+.bm-figli label { display: flex; align-items: center; gap: .5rem; padding: .25rem .5625rem; border-radius: 1rem; cursor: pointer; }
+.bm-figli label:hover { background: var(--sel); }
+.bm-figli input { flex: none; margin: 0; accent-color: var(--warm); }
+
+@media (hover: hover) and (pointer: fine) {
+  #barra:hover { background-image: radial-gradient(9rem circle at var(--bx) var(--by), rgb(240 160 48 / .16), rgb(240 160 48 / 0) 75%); }
+  #barra button:hover, #barra a:hover { background-image: radial-gradient(3.5rem circle at var(--mx, 50%) var(--my, 50%), rgb(240 160 48 / .26), rgb(240 160 48 / 0) 80%); }
+  /* a barra chiusa il nome esce a sinistra; aperta non serve (e scorrendo verrebbe tagliato) */
+  #barra:not(.esteso) button:hover::before, #barra:not(.esteso) button:focus-visible::before,
+  #barra:not(.esteso) a:hover::before, #barra:not(.esteso) a:focus-visible::before {
+    content: attr(data-tip); position: absolute; right: calc(100% + .625rem); top: 50%; transform: translateY(-50%); padding: .25rem .625rem; border-radius: 8px;
+    background: var(--ink); color: var(--on-ink); font-size: .75rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
+}
+/* schermi bassi: la colonna chiusa scorre invece di coprire i comandi in basso, e perde i fumetti */
+@media (max-height: 780px) {
+  #barra { overflow-y: auto; scrollbar-width: none; }
+  #barra button::before, #barra a::before { display: none !important; }
+}
+/* telefono: lo zoom si fa con due dita */
+@media (max-width: 700px) {
+  #avvicina, #allontana { display: none !important; }
+  #barra:not(.esteso) { width: 3.5rem; }
+  #barra button, #barra a, #barra .bm-figlio { height: 2.75rem; border-radius: 1.375rem; }
+}
+@media (prefers-reduced-motion: reduce) { #barra, #barra .pt::after, .bm-fr { transition: none; } }

@@ -9,6 +9,7 @@ let V = innerHeight > innerWidth; // schermo verticale
 const F = true; // camera ferma sulle mappe e scritte grandi
 export const TELEFONO = matchMedia('(pointer: coarse)').matches;
 let W = V ? 1080 : 1920, H = V ? 1920 : 1080, MARGINE = 0; // MARGINE: spazio coperto dai comandi in basso
+let DESTRA = 0;
 const FPS = 30, G = Math.PI / 180;
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const json = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); };
@@ -553,7 +554,7 @@ function sovrimpressioni(t) {
   if (leg > 0) {
     esce.globalAlpha = leg;
     const voci = [[ROSSO, 'chiusa al traffico'], ...(t >= quando('sosta') ? [[ARANCIO, 'divieto di sosta']] : []), ...(t >= quando('sensi') ? [[VIOLA, 'senso invertito']] : [])];
-    const lx = V ? 36 : W - 400, ly = V ? 356 : 44, lr = V ? 54 : 46;
+    const lx = V ? 36 : W - 400 - DESTRA, ly = V ? 356 : 44, lr = V ? 54 : 46;
     riquadro(lx, ly, V ? 420 : 352, 24 + voci.length * lr, 14, '#08101ee8');
     voci.forEach(([c, nome], i) => { riquadro(lx + 24, ly + 26 + i * lr, 54, 16, 8, c); scrivi(nome, lx + 96, ly + 35 + i * lr, V ? 36 : 28, 600); });
     esce.globalAlpha = 1;
@@ -572,7 +573,7 @@ function sovrimpressioni(t) {
       const x0 = 36 - (1 - a) * 60, wc0 = misura(codice, 60, 800) + 56;
       riquadro(x0, 110, wc0, 96, 16, colore);
       scrivi(codice, x0 + 28, 160, 60, 800);
-      const righe = aCapo(sotto, 40, W - 140);
+      const righe = aCapo(sotto, 40, W - 140 - DESTRA);
       const ws0 = Math.max(...righe.map((q) => misura(q, 40))) + 56;
       riquadro(x0, 216, ws0, righe.length * 52 + 24, 16, '#08101ee8');
       righe.forEach((q, i) => scrivi(q, x0 + 28, 255 + i * 52, 40, 600));
@@ -719,6 +720,22 @@ export function piatta(si) {
   orienta(si ? 0 : inclinata > 0.1 ? inclinata : 50 * G, 0);
 }
 export function nord() { if (comandi) orienta(comandi.getPolarAngle(), 0); }
+// pulsanti + e −: avvicina o allontana lungo la linea di vista; i limiti li applica OrbitControls
+export function zoom(fattore) {
+  if (!comandi) return;
+  camera.position.sub(comandi.target).multiplyScalar(fattore).add(comandi.target);
+  comandi.update();
+}
+// torna alla vista d'insieme; in 2D resta dall'alto con il nord in su
+export function casa() {
+  if (!comandi) return;
+  camera.up.set(0, 1, 0);
+  inquadra(0, INSIEME);
+  camera.up.set(0, 1, 0);
+  comandi.target.copy(locale(INSIEME[0], INSIEME[1], terra));
+  comandi.update();
+  if (!comandi.enableRotate) orienta(0, 0);
+}
 // di quanto è girata la vista, per l'ago della bussola (radianti, in senso orario)
 export const direzione = () => comandi?.getAzimuthalAngle() ?? 0;
 export function lascia() {
@@ -811,6 +828,7 @@ export function adatta(larghezza, altezza, coperto) {
   W = V ? 1080 : Math.round(1080 * larghezza / altezza);
   H = V ? Math.round(1080 * altezza / larghezza) : 1080;
   MARGINE = coperto * H / altezza;
+  DESTRA = 68 * W / larghezza; // la barra a vetro copre il bordo destro: legenda e cartigli si fermano prima
   gl.setSize(W, H, false);
   tela2d.width = W; tela2d.height = H;
   camera.fov = V ? 60 : 42;
