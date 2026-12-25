@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capodanno 2027 a Palermo in 3D: strade chiuse, divieti e ingressi</title>
+<meta name="description" content="Palco, strade chiuse, divieti di sosta e ingressi di Capodanno 2027 su Palermo in 3D.">
+<link rel="icon" href="img/favicon.png">
+<script type="importmap">{"imports":{"three":"./js/capodanno-3d/vendor/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#060d1c;color:#fff;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+html,body{height:100%;overflow:hidden}
+main,#palco{position:fixed;inset:0}
+#palco canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#terra{filter:saturate(1.14) contrast(1.06) brightness(1.02)}
+#avvio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;background:radial-gradient(#16244acc,#060d1cf5);pointer-events:none}
+#avvio>*{pointer-events:auto;margin:0}
+#avvio h1{font-size:clamp(1.4rem,4.5vw,2.6rem);line-height:1.15}
+.in-onda #avvio{display:none}
+.acceso #avvio{background:none;justify-content:flex-start}
+.acceso #avvio h1,.acceso #avvio p.intro{display:none}
+button{font:700 1.05rem system-ui,sans-serif;padding:12px 26px;border:0;border-radius:999px;background:#ffd23f;color:#0b1430;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#stato{background:#000c;padding:8px 14px;border-radius:10px}
+#stato:empty{display:none}
+#comandi{display:flex;gap:14px;align-items:center;justify-content:center;width:min(100%,1180px);margin:0 auto;padding:8px 14px}
+#tasto.tondo{flex:none;width:52px;height:52px;padding:0;font-size:1.1rem;box-shadow:0 0 0 5px #ffd23f33}
+#capitoli{flex:1;min-width:0;display:flex;gap:3px;align-items:flex-start}
+#capitoli[hidden]{display:none}
+#capitoli button{flex-basis:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 0;background:none;border-radius:6px;color:#8fa0c4;font:600 .74rem/1.15 system-ui,sans-serif}
+.pista{display:block;width:100%;height:9px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--c) 28%,#060d1c)}
+.pista span{display:block;height:100%;width:100%;background:var(--c);transform-origin:left;transform:scaleX(var(--q,0))}
+#capitoli button:first-child .pista{border-top-left-radius:9px;border-bottom-left-radius:9px}
+#capitoli button:last-child .pista{border-top-right-radius:9px;border-bottom-right-radius:9px}
+#capitoli svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#capitoli button:hover,#capitoli button:focus-visible{color:#fff}
+#capitoli button:hover .pista{filter:brightness(1.5)}
+#capitoli button[aria-current="true"]{color:#fff}
+#capitoli button[aria-current="true"] svg{stroke:var(--c);filter:drop-shadow(0 0 6px var(--c))}
+#mano{flex:none;background:#17244a;color:#dbe6ff;padding:10px 16px;font-size:.9rem}
+#aiuto{margin:0;padding:0 12px 6px;text-align:center;font-size:.8rem;color:#ffd23f}
+#corrente{display:none;margin:4px 0 0;text-align:center;font-weight:700}
+@media (max-width:700px){
+#corrente:not([hidden]){display:block}
+#comandi{gap:8px;padding:6px 8px;flex-wrap:wrap}
+#capitoli{gap:2px}
+#capitoli .nome{display:none}
+#capitoli svg{width:17px;height:17px}
+#tasto.tondo{width:44px;height:44px}
+#mano:not([hidden]){flex:none;padding:8px 10px;font-size:0}
+#mano::first-letter{font-size:1.2rem}
+#comandi{flex-wrap:nowrap}
+.largo{display:none}
+footer{font-size:.6rem;gap:0 8px}
+#google{font-size:.72rem}
+#corrente:not([hidden]){font-size:.85rem}
+}
+#plancia{position:absolute;left:0;right:0;bottom:0;padding-top:18px;background:linear-gradient(#060d1c00,#060d1cd9 22px,#060d1cf2);pointer-events:none}
+#plancia>*{pointer-events:auto}
+footer{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content:center;padding:0 10px 4px;text-align:center;font-size:.68rem;line-height:1.35;color:#c9d6ee}
+#livelli{position:absolute;top:10px;right:10px;z-index:4;background:#08101eeb;border:1px solid #ffffff26;border-radius:12px;max-height:55dvh;overflow:auto;box-shadow:0 8px 30px #000a}
+#livelli[hidden]{display:none}
+#livelli summary{padding:7px 14px;font-weight:700;font-size:.88rem;cursor:pointer}
+#voci{display:flex;flex-direction:column;padding:0 8px 8px}
+#voci label{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;font-size:.84rem;cursor:pointer}
+#voci label:hover{background:#17244a}
+#voci input{position:absolute;opacity:0;width:1px;height:1px}
+#voci i{width:26px;height:14px;flex:none;border-radius:7px;background:var(--c);position:relative}
+#voci i::after{content:"";position:absolute;top:2px;left:14px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}
+#voci input:not(:checked)~i{background:#3a4666}
+#voci input:not(:checked)~i::after{left:2px}
+#voci label:has(input:not(:checked)){color:#8fa0c4}
+#voci input:focus-visible~i{outline:2px solid #fff;outline-offset:2px}
+#nome,#scheda{position:fixed;z-index:5;background:#08101ef2;border:1px solid #ffffff26;box-shadow:0 8px 30px #000a}
+#nome{pointer-events:none;padding:5px 10px;border-radius:8px;font-size:.82rem;font-weight:700;max-width:260px}
+#scheda{width:min(330px,calc(100vw - 16px));max-height:min(60vh,420px);overflow:auto;border-radius:14px;padding:8px 14px}
+#scheda[hidden],#nome[hidden]{display:none}
+#scheda article{border-left:4px solid var(--c);padding-left:10px;margin:8px 0}
+#scheda h2{margin:0;font-size:.95rem;line-height:1.3;padding-right:26px}
+#scheda p{margin:3px 0 0;font-size:.8rem;color:#d5e0f7}
+#scheda div+div{margin-top:8px;padding-top:5px;border-top:1px solid #ffffff1f}
+#scheda div p:first-child{color:#fff;font-weight:600}
+#scheda .chiudi{position:sticky;top:0;float:right;background:#17244a;color:#fff;padding:2px 9px;font-size:.8rem}
+footer p{margin:2px 0}
+footer a{color:#ffd23f}
+footer img{height:22px;vertical-align:middle;background:#fff;border-radius:6px;padding:2px}
+#google{font-weight:700;color:#fff;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <div id="palco">
+    <canvas id="terra" aria-label="Palermo in 3D con le ordinanze di Capodanno"></canvas>
+    <canvas id="sopra"></canvas>
+    <div id="avvio">
+      <h1>Capodanno 2027 a Palermo</h1>
+      <p class="intro">Palco, strade chiuse, divieti di sosta e ingressi sulla città in 3D. 2 minuti e 40, con audio.</p>
+      <p id="stato" role="status"></p>
+    </div>
+  </div>
+  <details id="livelli" hidden><summary>Livelli</summary><div id="voci"></div></details>
+  <div id="plancia">
+  <p id="corrente" hidden></p>
+  <div id="comandi"><button id="tasto" type="button" disabled>Carico la mappa…</button><nav id="capitoli" aria-label="Capitoli" hidden></nav><button id="mano" type="button" title="Muovi tu la mappa" hidden>✋ Esplora</button></div>
+  <p id="aiuto" hidden>Tocca strade e simboli per i dettagli<span class="largo"> · trascina per spostarti · rotella o due dita per avvicinarti · tasto destro o due dita per ruotare</span></p>
+  <footer>
+    <p><a href="https://palermohub.opendatasicilia.it/traffico.html">Mappa completa, vie e PDF da stampare</a> <span class="largo">· Verificate sempre la segnaletica e le ordinanze del Comune di Palermo (aggiornato al 25/12/2026).</span></p>
+    <p><span id="google">Google Maps</span> <span id="crediti">Immagini: Google · Cesium ion · Strade © OpenStreetMap</span></p>
+    <p><img src="img/opendatasicilia.png" alt="OpenDataSicilia"> <span class="largo">Un progetto di OpenDataSicilia</span></p>
+  </footer>
+  </div>
+  <div id="nome" role="tooltip" hidden></div>
+  <div id="scheda" role="dialog" aria-label="Informazioni" hidden></div>
+</main>
+<script type="module" src="js/capodanno-3d/pagina.js"></script>
+</body>
+</html>

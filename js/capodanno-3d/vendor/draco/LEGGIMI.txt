@@ -1,0 +1,2 @@
+Decoder Draco (draco_decoder.*, draco_wasm_wrapper.js): Google, licenza Apache-2.0 (https://github.com/google/draco), copiati da three.js r160 (examples/jsm/libs/draco/gltf).
+3d-tiles-renderer 0.3.40: NASA-AMMOS, Apache-2.0, vedi LICENSE-3d-tiles-renderer.txt.

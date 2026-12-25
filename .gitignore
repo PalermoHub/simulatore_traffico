@@ -30,6 +30,18 @@
 !/img/guida/
 !/img/guida/*.jpg
 
+# Capodanno in 3D (pagina a sé)
+!/capodanno-3d.html
+!/js/capodanno-3d/
+!/js/capodanno-3d/*.js
+!/js/capodanno-3d/*.json
+!/js/capodanno-3d/voce.mp3
+!/js/capodanno-3d/vendor/
+!/js/capodanno-3d/vendor/*.js
+!/js/capodanno-3d/vendor/LICENSE*
+!/js/capodanno-3d/vendor/draco/
+!/js/capodanno-3d/vendor/draco/*
+
 # data/ file per file: un export in data/eventi/ non deve partire da solo
 !/data/
 !/data/civici.json
