@@ -668,12 +668,13 @@ function dipingiTutto() {
   tx.setLineDash([]);
   tx.globalAlpha = 0.86;
   const tratto = (colore, metri, linea) => { tx.strokeStyle = colore; tx.lineWidth = metri * scalaPx; traccia(linea, 1); };
-  if (acceso('alcol')) for (const l of ev.alcol.linee) tratto(VERDE, 6, l);
-  if (acceso('sosta')) for (const l of linee(divieti2388)) tratto(ARANCIO, 15, l);
-  if (acceso('chiuse')) for (const l of linee(chiusi)) tratto(ROSSO, 9, l);
-  if (acceso('altri')) for (const l of linee(['c70', 'c71', 'c72'])) tratto(GIALLO, 14, l);
-  if (acceso('rai')) for (const l of linee(RAI_TAXI)) tratto(AZZURRO, 9, l);
-  if (acceso('sensi')) for (const c of ev.circolazione) if (c.linea) tratto(VIOLA, 10, c.linea);
+  const scelte = (ids) => linee(ids.filter((id) => daAtto(attoDi(id))));
+  if (acceso('alcol') && daAtto(ALCOL)) for (const l of ev.alcol.linee) tratto(VERDE, 6, l);
+  if (acceso('sosta')) for (const l of scelte(divieti2388)) tratto(ARANCIO, 15, l);
+  if (acceso('chiuse')) for (const l of scelte(chiusi)) tratto(ROSSO, 9, l);
+  if (acceso('altri')) for (const l of scelte(['c70', 'c71', 'c72'])) tratto(GIALLO, 14, l);
+  if (acceso('rai')) for (const l of scelte(RAI_TAXI)) tratto(AZZURRO, 9, l);
+  if (acceso('sensi') && daAtto(SENSI)) for (const c of ev.circolazione) if (c.linea) tratto(VIOLA, 10, c.linea);
   tx.globalAlpha = 1;
   texMappa.needsUpdate = true;
 }
@@ -712,38 +713,41 @@ export function disegnaLibero() {
   tiles.update();
   disegna3d(0);
   esce.clearRect(0, 0, W, H);
-  if (acceso('luoghi')) {
+  // palco, luoghi e ingressi non vengono da un'ordinanza: con un filtro si nascondono
+  if (acceso('luoghi') && daAtto(null)) {
     etichetta(...POL, 40, 'Politeama', '#7a3b12', 1);
     etichetta(13.35585, 38.12468, 30, 'Palco', '#1d3fbf', 1);
     etichetta(13.35522, 38.12456, 14, 'Area tecnica', '#475569', 1);
   }
-  if (acceso('ingressi')) for (const [id, n] of INGRESSI) {
+  if (acceso('ingressi') && daAtto(null)) for (const [id, n] of INGRESSI) {
     const p = punto(id);
     etichetta(p.lon, p.lat, 22, '', id === 'ing-14' ? '#0057b8' : '#15803d', 1, n);
   }
-  if (acceso('sensi')) for (const v of ev.circolazione) if (v.punto) etichetta(...v.punto, 14, v.tipo === 'svolta_sx' ? '↰' : '↱', VIOLA, 1);
-  if (acceso('pullman')) for (const id of ['pullman-lennon', 'pullman-nina']) etichetta(+punto(id).lon, +punto(id).lat, 30, 'Pullman', '#8a7400', 1);
+  if (acceso('sensi') && daAtto(SENSI)) for (const v of ev.circolazione) if (v.punto) etichetta(...v.punto, 14, v.tipo === 'svolta_sx' ? '↰' : '↱', VIOLA, 1);
+  if (acceso('pullman') && daAtto(PULLMAN)) for (const id of ['pullman-lennon', 'pullman-nina']) etichetta(+punto(id).lon, +punto(id).lat, 30, 'Pullman', '#8a7400', 1);
   crediti();
 }
 
 // ---------- cosa c'è sotto il puntatore ----------
 const RAI_TAXI = ['p1', 'o2', 'l1', 'l2', 's1', 'imxa74pojw9c3'];
 const ordinanza = (id, dove) => dove?.match(/O\.D\. ?\d+/)?.[0] || (id === 's1' ? 'O.D. 2363' : RAI_TAXI.includes(id) ? 'O.D. 2255 e 2305' : id.startsWith('d2388') ? 'O.D. 2388' : id === 'c70' ? 'O.D. 2475' : /^c7/.test(id) ? 'O.D. 2467' : 'O.D. 2388');
+const attoDi = (id) => ordinanza(id, ev.interventi.find((i) => i.id === id)?.dove);
+const SENSI = 'O.D. 2388', PULLMAN = 'O.D. 2467', ALCOL = 'O.S. 210';
 const giorno = (x) => new Date(x).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(/^1 /, '1° ');
 const quandoVale = (periodi = []) => periodi.map((q) => `Dal ${giorno(q.inizio)} al ${giorno(q.fine)}`);
 const TIPI = { chiusura_transito: ['Strada chiusa al traffico', ROSSO], divieto_sosta_rimozione: ['Divieto di sosta con rimozione', ARANCIO] };
 const colore = (id, tipo) => (RAI_TAXI.includes(id) ? AZZURRO : ['c70', 'c71', 'c72'].includes(id) ? GIALLO : TIPI[tipo]?.[1] || ARANCIO);
 const VOCI = [
-  ...ev.punti.map((p) => ({ punto: [+p.lon, +p.lat], titolo: p.nome, livello: p.tipo.startsWith('ingresso') ? 'ingressi' : p.tipo === 'pullman' ? 'pullman' : 'luoghi', colore: p.tipo.startsWith('ingresso') ? '#2fbf6b' : '#ffd23f',
+  ...ev.punti.map((p) => ({ punto: [+p.lon, +p.lat], titolo: p.nome, livello: p.tipo.startsWith('ingresso') ? 'ingressi' : p.tipo === 'pullman' ? 'pullman' : 'luoghi', colore: p.tipo.startsWith('ingresso') ? '#2fbf6b' : '#ffd23f', atto: p.tipo === 'pullman' ? PULLMAN : null,
     righe: p.tipo === 'ingresso' ? ['Si entra solo con il biglietto.'] : [] })),
   { punto: POL, livello: 'luoghi', titolo: 'Teatro Politeama Garibaldi', colore: '#d9925a', righe: ['In Piazza Ruggero Settimo, accanto al palco.'] },
-  ...ev.circolazione.map((v) => ({ punto: v.punto, linee: v.linea && [v.linea], colore: VIOLA,
+  ...ev.circolazione.map((v) => ({ punto: v.punto, linee: v.linea && [v.linea], colore: VIOLA, atto: SENSI,
     titolo: v.linea ? 'Senso di marcia invertito' : 'Obbligo di svolta', righe: [v.testo, ...quandoVale(v.periodi)] })),
-  ...ev.interventi.map((i) => ({ linee: linee([i.id]), titolo: i.via, colore: colore(i.id, i.tipo),
+  ...ev.interventi.map((i) => ({ linee: linee([i.id]), titolo: i.via, colore: colore(i.id, i.tipo), atto: attoDi(i.id),
     righe: [TIPI[i.tipo]?.[0], ...quandoVale(i.periodi), i.dove?.replace(/ ?\(O\.D\. ?\d+\)/, ''), ordinanza(i.id, i.dove)] })),
-  ...ev.disegni.map((d) => ({ linee: [d.linea], titolo: d.nome, colore: colore(d.id, d.tipo),
+  ...ev.disegni.map((d) => ({ linee: [d.linea], titolo: d.nome, colore: colore(d.id, d.tipo), atto: attoDi(d.id),
     righe: [TIPI[d.tipo]?.[0], ...quandoVale(d.periodi), ordinanza(d.id)] })),
-  { linee: ev.alcol.linee, titolo: 'Vietati alcol e bottiglie di vetro', colore: VERDE, righe: [ev.alcol.testo] },
+  { linee: ev.alcol.linee, titolo: 'Vietati alcol e bottiglie di vetro', colore: VERDE, atto: ALCOL, righe: [ev.alcol.testo] },
 ];
 function sulloSchermo([lon, lat]) {
   const v = locale(lon, lat, terra);
@@ -760,7 +764,7 @@ function distanza([x, y], [ax, ay], [bx, by]) {
 export function cerca(x, y, raggio) {
   const q = [x * W, y * H], r = raggio * W, trovate = [];
   for (const voce of VOCI) {
-    if (!acceso(livelloDi(voce))) continue;
+    if (!acceso(livelloDi(voce)) || !daAtto(voce.atto)) continue;
     let d = Infinity;
     if (voce.punto) { const p = sulloSchermo(voce.punto); if (p) d = Math.hypot(p[0] - q[0], p[1] - q[1]) / 1.8; }
     for (const l of voce.linee || []) {
@@ -803,6 +807,16 @@ function acceso(id) { return !spenti.has(id); }
 function livelloDi(voce) {
   if (voce.livello) return voce.livello;
   return { [ROSSO]: 'chiuse', [ARANCIO]: 'sosta', [GIALLO]: 'altri', [AZZURRO]: 'rai', [VIOLA]: 'sensi', [VERDE]: 'alcol' }[voce.colore];
+}
+export const ORDINANZE = [
+  [null, 'Tutte'], ['O.D. 2255 e 2305', 'Sosta Rai'], ['O.D. 2363', 'Taxi'], [SENSI, 'Chiusure, divieti, sensi'],
+  [PULLMAN, 'Sturzo, Nascè, pullman'], ['O.D. 2475', 'Via Carducci'], [ALCOL, 'Alcol e vetro'],
+].map(([id, nome]) => ({ id, nome }));
+let scelta = null;
+function daAtto(atto) { return !scelta || scelta === atto; }
+export function mostraOrdinanza(id) {
+  scelta = id;
+  if (comandi) dipingiTutto();
 }
 export function mostraLivello(id, si) {
   if (si) spenti.delete(id); else spenti.add(id);

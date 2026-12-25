@@ -204,6 +204,20 @@ function creaLivelli() {
     riga.append(casella, document.createElement('i'), l.nome);
     $('voci').append(riga);
   }
+  // secondo livello: si vede solo quello che dispone l'ordinanza scelta
+  const gruppo = document.createElement('details'), titolo = document.createElement('summary');
+  titolo.textContent = 'Per ordinanza';
+  gruppo.append(titolo);
+  for (const o of scena.ORDINANZE) {
+    const riga = document.createElement('label'), scelta = document.createElement('input');
+    scelta.type = 'radio';
+    scelta.name = 'ordinanza';
+    scelta.checked = !o.id;
+    scelta.onchange = () => { chiudi(); scena.mostraOrdinanza(o.id); };
+    riga.append(scelta, o.id ? `${o.id} · ${o.nome}` : o.nome);
+    gruppo.append(riga);
+  }
+  $('voci').append(gruppo);
 }
 
 // la scena riempie la finestra; i comandi in basso ne coprono una fascia

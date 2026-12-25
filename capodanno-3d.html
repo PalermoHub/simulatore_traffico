@@ -75,12 +75,15 @@ footer{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content
 #voci{display:flex;flex-direction:column;padding:0 8px 8px}
 #voci label{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;font-size:.84rem;cursor:pointer}
 #voci label:hover{background:#17244a}
-#voci input{position:absolute;opacity:0;width:1px;height:1px}
+#voci input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px}
+#voci details{margin-top:4px;border-top:1px solid #ffffff26}
+#voci summary{padding:7px 6px}
+#voci input[type=radio]{margin:0;accent-color:#ffd23f}
 #voci i{width:26px;height:14px;flex:none;border-radius:7px;background:var(--c);position:relative}
 #voci i::after{content:"";position:absolute;top:2px;left:14px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}
-#voci input:not(:checked)~i{background:#3a4666}
+#voci input[type=checkbox]:not(:checked)~i{background:#3a4666}
 #voci input:not(:checked)~i::after{left:2px}
-#voci label:has(input:not(:checked)){color:#8fa0c4}
+#voci label:has(input[type=checkbox]:not(:checked)){color:#8fa0c4}
 #voci input:focus-visible~i{outline:2px solid #fff;outline-offset:2px}
 #nome,#scheda{position:fixed;z-index:5;background:#08101ef2;border:1px solid #ffffff26;box-shadow:0 8px 30px #000a}
 #nome{pointer-events:none;padding:5px 10px;border-radius:8px;font-size:.82rem;font-weight:700;max-width:260px}
