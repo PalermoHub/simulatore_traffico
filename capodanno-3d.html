@@ -66,6 +66,9 @@ footer{font-size:.6rem;gap:0 8px}
 #plancia{position:absolute;left:0;right:0;bottom:0;padding-top:18px;background:linear-gradient(#060d1c00,#060d1cd9 22px,#060d1cf2);pointer-events:none}
 #plancia>*{pointer-events:auto}
 footer{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content:center;padding:0 10px 4px;text-align:center;font-size:.68rem;line-height:1.35;color:#c9d6ee}
+#ods{position:absolute;right:10px;bottom:100%;z-index:3;display:block;padding:5px;background:#ffffffe6;border-radius:10px;box-shadow:0 4px 14px #000a}
+#ods img{display:block;height:48px;width:auto}
+@media (max-width:700px){#ods img{height:34px}}
 #livelli{position:absolute;top:10px;right:10px;z-index:4;background:#08101eeb;border:1px solid #ffffff26;border-radius:12px;max-height:55dvh;overflow:auto;box-shadow:0 8px 30px #000a}
 #livelli[hidden]{display:none}
 #livelli summary{padding:7px 14px;font-weight:700;font-size:.88rem;cursor:pointer}
@@ -108,13 +111,14 @@ footer img{height:22px;vertical-align:middle;background:#fff;border-radius:6px;p
   </div>
   <details id="livelli" hidden><summary>Livelli</summary><div id="voci"></div></details>
   <div id="plancia">
+  <a id="ods" href="https://opendatasicilia.it" target="_blank" rel="noopener" title="OpenDataSicilia" aria-label="OpenDataSicilia"><img src="img/opendatasicilia.png" alt="OpenDataSicilia" width="181" height="209"></a>
   <p id="corrente" hidden></p>
   <div id="comandi"><button id="tasto" type="button" disabled>Carico la mappa…</button><nav id="capitoli" aria-label="Capitoli" hidden></nav><button id="mano" type="button" title="Muovi tu la mappa" hidden>✋ Esplora</button><a class="icona" href="https://youtu.be/7maToZz5tIE" target="_blank" rel="noopener" title="Guarda il video su YouTube" aria-label="Guarda il video su YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a class="icona" href="https://palermohub.opendatasicilia.it/traffico.html" target="_blank" rel="noopener" title="Mappa completa di strade chiuse e divieti" aria-label="Mappa completa di strade chiuse e divieti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></a><a class="icona" href="data/pdf/capodanno-2027-palermo-A4.pdf" target="_blank" rel="noopener" title="Scarica il PDF da stampare" aria-label="Scarica il PDF da stampare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></a><button id="condividi" type="button" title="Condividi" aria-label="Condividi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></div>
   <p id="aiuto" hidden>Tocca strade e simboli per i dettagli<span class="largo"> · trascina per spostarti · rotella o due dita per avvicinarti · tasto destro o due dita per ruotare</span></p>
   <footer>
     <p><a href="https://palermohub.opendatasicilia.it/traffico.html">Mappa completa, vie e PDF da stampare</a> <span class="largo">· Verificate sempre la segnaletica e le ordinanze del Comune di Palermo (aggiornato al 25/12/2026).</span></p>
     <p><span id="google">Google Maps</span> <span id="crediti">Immagini: Google · Cesium ion · Strade © OpenStreetMap</span></p>
-    <p><img src="img/opendatasicilia.png" alt="OpenDataSicilia"> <span class="largo">Un progetto di OpenDataSicilia</span></p>
+    <p class="largo">Un progetto di OpenDataSicilia</p>
   </footer>
   </div>
   <div id="nome" role="tooltip" hidden></div>
