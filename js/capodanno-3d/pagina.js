@@ -172,6 +172,22 @@ function racconto() {
 }
 
 carica();
+// si condivide la pagina di PalermoHub che incornicia questa, non l'indirizzo dell'iframe
+const INDIRIZZO = 'https://palermohub.opendatasicilia.it/capodanno_2027.html';
+$('condividi').onclick = async () => {
+  const dati = { title: 'Capodanno 2027 a Palermo in 3D', text: 'Strade chiuse, divieti di sosta e ingressi di Capodanno sulla città in 3D.', url: INDIRIZZO };
+  if (navigator.share) {
+    try { return await navigator.share(dati); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  let testo = 'Link copiato';
+  // se la copia non è permessa (dentro un iframe) si mostra l'indirizzo, da selezionare
+  try { await navigator.clipboard.writeText(INDIRIZZO); } catch { testo = INDIRIZZO; }
+  const avviso = $('avviso');
+  avviso.textContent = testo;
+  avviso.hidden = false;
+  clearTimeout(avviso.timer);
+  avviso.timer = setTimeout(() => { avviso.hidden = true; }, testo === INDIRIZZO ? 9000 : 2500);
+};
 mano.onclick = () => (libero ? racconto() : esplora());
 // interruttori dei livelli, visibili in «Esplora»
 function creaLivelli() {
