@@ -697,6 +697,26 @@ export function esplora(t) {
   comandi.update();
   dipingiTutto();
 }
+// sposta la camera attorno al punto guardato: distanza invariata, nuova inclinazione e direzione
+function orienta(polare, azimut) {
+  const r = comandi.getDistance();
+  camera.position.setFromSphericalCoords(r, Math.max(polare, 1e-4), azimut).add(comandi.target);
+  comandi.update();
+}
+let inclinata = 0; // inclinazione da riprendere tornando in 3D
+// vista 2D: dall'alto, nord in su, senza inclinazione né rotazione
+export function piatta(si) {
+  if (!comandi) return;
+  if (si) inclinata = comandi.getPolarAngle();
+  comandi.enableRotate = !si;
+  comandi.mouseButtons.RIGHT = si ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  comandi.touches.TWO = si ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE;
+  comandi.maxPolarAngle = si ? 0 : 70 * G;
+  orienta(si ? 0 : inclinata > 0.1 ? inclinata : 50 * G, 0);
+}
+export function nord() { if (comandi) orienta(comandi.getPolarAngle(), 0); }
+// di quanto è girata la vista, per l'ago della bussola (radianti, in senso orario)
+export const direzione = () => comandi?.getAzimuthalAngle() ?? 0;
 export function lascia() {
   comandi?.dispose();
   comandi = null;

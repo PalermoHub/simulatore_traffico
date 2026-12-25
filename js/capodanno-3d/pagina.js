@@ -159,12 +159,20 @@ function esplora() {
   $('aiuto').hidden = false;
   adatta();
   scena.esplora(voce.currentTime);
-  const giroLibero = () => { if (!libero) return; scena.disegnaLibero(); requestAnimationFrame(giroLibero); };
+  vista2d(false);
+  $('vista').hidden = false;
+  const giroLibero = () => {
+    if (!libero) return;
+    scena.disegnaLibero();
+    $('ago').style.transform = `rotate(${scena.direzione()}rad)`;
+    requestAnimationFrame(giroLibero);
+  };
   giroLibero();
 }
 function racconto() {
   libero = false;
   $('livelli').hidden = true;
+  $('vista').hidden = true;
   scena.lascia();
   mano.textContent = '✋ Esplora';
   mano.title = 'Muovi tu la mappa';
@@ -192,6 +200,19 @@ $('condividi').onclick = async () => {
   clearTimeout(avviso.timer);
   avviso.timer = setTimeout(() => { avviso.hidden = true; }, testo === INDIRIZZO ? 9000 : 2500);
 };
+// 2D blocca inclinazione e rotazione; in 3D la bussola mostra il nord e lo rimette in su
+function vista2d(si) {
+  $('due-d').setAttribute('aria-pressed', si);
+  $('due-d').title = si ? 'Torna alla vista 3D' : 'Vista 2D dall’alto, senza rotazione';
+  $('bussola').hidden = si;
+}
+$('due-d').onclick = () => {
+  const si = $('due-d').getAttribute('aria-pressed') !== 'true';
+  chiudi();
+  scena.piatta(si);
+  vista2d(si);
+};
+$('bussola').onclick = () => { chiudi(); scena.nord(); };
 mano.onclick = () => (libero ? racconto() : esplora());
 // interruttori dei livelli, visibili in «Esplora»
 function creaLivelli() {

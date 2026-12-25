@@ -69,6 +69,12 @@ footer{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content
 #ods{position:absolute;right:10px;bottom:100%;z-index:3;display:block;padding:5px;background:#ffffffe6;border-radius:10px;box-shadow:0 4px 14px #000a}
 #ods img{display:block;height:48px;width:auto}
 @media (max-width:700px){#ods img{height:34px}}
+#vista{position:absolute;top:10px;left:10px;z-index:4;display:flex;flex-direction:column;gap:8px}
+#vista[hidden]{display:none}
+#vista button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #ffffff26;border-radius:50%;background:#08101eeb;color:#dbe6ff;font-size:.9rem;box-shadow:0 4px 14px #000a}
+#vista button[hidden]{display:none}
+#vista button[aria-pressed="true"]{background:#ffd23f;color:#0b1430}
+#ago{width:28px;height:28px}
 #livelli{position:absolute;top:10px;right:10px;z-index:4;background:#08101eeb;border:1px solid #ffffff26;border-radius:12px;max-height:55dvh;overflow:auto;box-shadow:0 8px 30px #000a}
 #livelli[hidden]{display:none}
 #livelli summary{padding:7px 14px;font-weight:700;font-size:.88rem;cursor:pointer}
@@ -111,6 +117,7 @@ footer a{color:#ffd23f}
       <p id="stato" role="status"></p>
     </div>
   </div>
+  <div id="vista" hidden><button id="due-d" type="button" aria-pressed="false">2D</button><button id="bussola" type="button" title="Nord in alto" aria-label="Nord in alto"><svg id="ago" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 10H8z" fill="#ff4d5a"/><path d="M12 22l-4-10h8z" fill="#dbe6ff"/></svg></button></div>
   <details id="livelli" hidden><summary>Livelli</summary><div id="voci"></div></details>
   <div id="plancia">
   <a id="ods" href="https://opendatasicilia.it" target="_blank" rel="noopener" title="OpenDataSicilia" aria-label="OpenDataSicilia"><img src="img/opendatasicilia.png" alt="OpenDataSicilia" width="181" height="209"></a>
