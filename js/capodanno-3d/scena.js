@@ -483,7 +483,8 @@ function aCapoMolte(testo, px, largo) {
   }
   return righe;
 }
-function etichetta(lon, lat, alt, testo, colore, a, numero) {
+// k < 1 rimpicciolisce tutta l'etichetta attorno al suo piede (si usa in «Esplora»)
+function etichetta(lon, lat, alt, testo, colore, a, numero, k = comandi ? 0.65 : 1) {
   if (a <= 0.01) return;
   const piede = locale(lon, lat, terra), cima = locale(lon, lat, terra + alt);
   const proietta = (v) => { const p = v.clone().project(camera); return p.z > 1 ? null : [(p.x + 1) * W / 2, (1 - p.y) * H / 2]; };
@@ -491,6 +492,7 @@ function etichetta(lon, lat, alt, testo, colore, a, numero) {
   const p0 = proietta(piede), p1 = proietta(cima);
   if (!p0 || !p1) return;
   esce.save();
+  esce.translate(...p0); esce.scale(k, k); esce.translate(-p0[0], -p0[1]);
   esce.globalAlpha = a;
   esce.shadowColor = '#000a'; esce.shadowBlur = 14; esce.shadowOffsetY = 4;
   esce.strokeStyle = '#fff'; esce.lineWidth = 3;
@@ -498,7 +500,9 @@ function etichetta(lon, lat, alt, testo, colore, a, numero) {
   esce.fillStyle = colore;
   esce.beginPath(); esce.arc(p0[0], p0[1], 7, 0, 7); esce.fill(); esce.stroke();
   const px = F ? 34 : 27, w = (testo ? misura(testo, px, 700) + 32 : 0) + (numero ? 52 : 0);
-  const x = Math.min(W - w - 12, Math.max(12, p1[0] - w / 2)), y = p1[1] - 50;
+  // i bordi dello schermo, riportati nelle coordinate rimpicciolite
+  const bordo = (v) => p0[0] + (v - p0[0]) / k;
+  const x = Math.min(bordo(W - 12) - w, Math.max(bordo(12), p1[0] - w / 2)), y = p1[1] - 50;
   riquadro(x, y, w, 50, 12, colore);
   esce.shadowColor = 'transparent';
   if (numero) {
