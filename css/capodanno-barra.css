@@ -95,3 +95,10 @@
   #barra button, #barra a, #barra .bm-figlio { height: 2.75rem; border-radius: 1.375rem; }
 }
 @media (prefers-reduced-motion: reduce) { #barra, #barra .pt::after, .bm-fr { transition: none; } }
+/* da aperta, sul computer: righe compatte per far stare tutto, e scorrimento visibile quando non basta */
+@media (min-width: 701px) {
+  #barra.esteso { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .3) transparent; }
+  #barra.esteso button, #barra.esteso a { height: 1.875rem; }
+  #barra.esteso .bm-figlio { height: 1.625rem; }
+  .bm-tit strong { white-space: nowrap; }
+}
