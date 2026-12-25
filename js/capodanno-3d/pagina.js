@@ -154,6 +154,8 @@ function esplora() {
   $('livelli').hidden = false;
   $('livelli').open = innerWidth > 700; // sul telefono si apre a richiesta
   mano.textContent = '↩ Racconto';
+  mano.title = 'Torna al racconto';
+  mano.setAttribute('aria-label', mano.title);
   $('aiuto').hidden = false;
   adatta();
   scena.esplora(voce.currentTime);
@@ -165,6 +167,8 @@ function racconto() {
   $('livelli').hidden = true;
   scena.lascia();
   mano.textContent = '✋ Esplora';
+  mano.title = 'Muovi tu la mappa';
+  mano.setAttribute('aria-label', mano.title);
   $('aiuto').hidden = true;
   chiudi();
   adatta();

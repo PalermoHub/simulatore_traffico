@@ -41,7 +41,8 @@ button:disabled{opacity:.6;cursor:wait}
 #capitoli button:hover .pista{filter:brightness(1.5)}
 #capitoli button[aria-current="true"]{color:#fff}
 #capitoli button[aria-current="true"] svg{stroke:var(--c);filter:drop-shadow(0 0 6px var(--c))}
-#mano{flex:none;background:#17244a;color:#dbe6ff;padding:10px 16px;font-size:.9rem}
+#mano{flex:none;width:42px;height:42px;padding:0;border-radius:50%;background:#17244a;color:#dbe6ff;font-size:0}
+#mano::first-letter{font-size:1.2rem}
 #comandi .icona,#condividi{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;background:#17244a;color:#dbe6ff;border-radius:50%;box-sizing:border-box}
 #comandi .icona svg,#condividi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
 #avviso{position:fixed;z-index:6;left:50%;bottom:45%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:10px;background:#08101ef5;border:1px solid #ffffff33;font-size:.85rem;text-align:center;user-select:all;overflow-wrap:anywhere}
@@ -55,8 +56,6 @@ button:disabled{opacity:.6;cursor:wait}
 #capitoli .nome{display:none}
 #capitoli svg{width:17px;height:17px}
 #tasto.tondo{width:44px;height:44px}
-#mano:not([hidden]){flex:none;padding:8px 10px;font-size:0}
-#mano::first-letter{font-size:1.2rem}
 #comandi{flex-wrap:wrap;justify-content:center}
 #capitoli{order:-1;flex-basis:100%}
 .largo{display:none}
